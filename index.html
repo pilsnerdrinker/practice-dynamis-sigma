@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P5 シグマ練習 | 絶オメガ</title>
+<style>
+  :root{
+    --bg:#0c1020; --panel:#151a2e; --panel2:#1e2540; --text:#f5f7ff; --muted:#aeb8d7;
+    --ok:#5be37d; --ng:#ff6969; --warn:#ffd166; --line:#344061;
+    --tower:#a78bfa; --tether:#ff9b54; --me:#56d7ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:linear-gradient(180deg,#090d18,#12182b);color:var(--text);min-height:100vh}
+  header{padding:16px 20px;border-bottom:1px solid var(--line);background:rgba(12,16,32,.92);position:sticky;top:0;z-index:5}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;line-height:1.5}
+  .headerLinks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 0}
+  .minorLink{display:inline-flex;align-items:center;color:var(--muted);padding:2px;font-size:12px;text-decoration:none}
+  .minorLink:hover{color:#dbe4ff;text-decoration:underline}
+  main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:14px}
+  .card{background:rgba(21,26,46,.96);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 10px 24px rgba(0,0,0,.22)}
+  .controls{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+  .ctl{display:inline-flex;align-items:center;gap:6px}
+  label,.lbl{font-size:13px;color:var(--muted)}
+  select{width:auto;max-width:100%}
+  select,button{border-radius:10px;border:1px solid #445174;background:#0f1426;color:var(--text);padding:9px 10px;font-size:14px;font-family:inherit}
+  button{cursor:pointer;background:#253053;font-weight:700}
+  button:hover{filter:brightness(1.12)}
+  button:disabled{cursor:default;filter:none}
+  .primary{background:#3457d5;border-color:#5572e8}
+  .ghost{background:#141a30}
+  .customBox{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:grid;gap:8px}
+  .customRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px;font-weight:800}
+  .customRow .hi{color:#ff9b9b}.customRow .lo{color:#8fb8ff}
+  .prioChips{display:inline-flex;flex-wrap:wrap;gap:5px}
+  .prioChip{padding:6px 10px;border-radius:999px;font-weight:900;font-size:13px;border:1px solid transparent;background:#253053;min-width:44px}
+  .prioChip.tank{background:rgba(90,140,255,.25);border-color:rgba(120,160,255,.45)}
+  .prioChip.healer{background:rgba(80,200,120,.22);border-color:rgba(100,220,140,.45)}
+  .prioChip.dps{background:rgba(255,95,95,.22);border-color:rgba(255,120,120,.45)}
+  .prioChip.picked{outline:3px solid var(--warn);outline-offset:1px}
+  .customFoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .smallBtn{padding:6px 10px;font-size:12px}
+  .strategySelect{font-weight:800;border-color:#8fb1ff;box-shadow:0 0 0 3px rgba(111,149,255,.14)}
+  .checkChip{display:inline-flex;align-items:center;gap:6px;background:#11172b;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:13px;color:var(--muted);cursor:pointer}
+
+  /* layout: party on the left, arena on the right */
+  .playArea{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:start}
+  @media(max-width:520px){.playArea{grid-template-columns:118px minmax(0,1fr);gap:8px} main{padding:10px} .card{padding:10px}}
+
+  .partyList{display:grid;gap:5px;background:rgba(7,10,20,.55);border:1px solid rgba(185,197,255,.28);border-radius:12px;padding:6px;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+  .partyHead{font-size:11px;color:var(--muted);font-weight:800;text-align:center;padding:2px 0 1px}
+  .partyRow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;border-radius:10px;padding:4px 5px;cursor:pointer;user-select:none;border:1px solid transparent;background:rgba(255,255,255,.03);min-height:40px}
+  .partyRow:hover{background:rgba(255,255,255,.07)}
+  .partyRow.meSelected{outline:3px solid var(--me);background:rgba(86,215,255,.10);box-shadow:0 0 0 2px rgba(86,215,255,.20) inset,0 0 16px rgba(86,215,255,.22)}
+  .partyRole{font-weight:900;font-size:13px;letter-spacing:.02em;line-height:1.1;display:flex;flex-direction:column;gap:2px}
+  .roleName{display:inline-block;width:max-content;padding:1px 8px;border-radius:999px}
+  .roleName.tank{background:rgba(90,140,255,.22);box-shadow:inset 0 0 0 1px rgba(120,160,255,.35)}
+  .roleName.healer{background:rgba(80,200,120,.2);box-shadow:inset 0 0 0 1px rgba(100,220,140,.35)}
+  .roleName.dps{background:rgba(255,95,95,.2);box-shadow:inset 0 0 0 1px rgba(255,120,120,.35)}
+  .partyTag{font-size:10px;font-weight:900;border-radius:6px;padding:1px 4px;width:max-content;visibility:hidden}
+  .partyTag.show{visibility:visible}
+  .partyTag.tower{background:rgba(167,139,250,.22);color:#e6dcff;border:1px solid rgba(167,139,250,.8)}
+  .partyTag.tether{background:rgba(255,155,84,.2);color:#ffe3cf;border:1px solid rgba(255,155,84,.85)}
+  .partyTag.idle{background:rgba(255,255,255,.06);color:#c9d1ea;border:1px solid rgba(255,255,255,.2)}
+  .loopIcon{width:34px;height:41px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  .loopIcon.none{opacity:.35}
+  @media(max-width:520px){.loopIcon{width:28px;height:34px}.partyRole{font-size:12px}.partyRow{padding:3px 4px}}
+
+  .partyCol{position:sticky;top:var(--stickyTop,12px);align-self:start;z-index:2}
+  .macroCol{display:none}
+  .macroWide{grid-column:1/-1;display:none;position:relative;z-index:3}
+  @media(max-width:620px){.macroWide{display:block}}
+  /* PC：マクロとチャットはマップの右 */
+  @media(min-width:1180px){
+    main{max-width:1240px}
+    .playArea{grid-template-columns:150px minmax(0,1fr) 250px}
+    .macroCol{display:block;position:sticky;top:var(--stickyTop,12px);align-self:start}
+    .macroCol .macroRow{flex-direction:column;align-items:center;gap:10px}
+    .macroCol .echoBox{width:250px;height:300px}
+    .macroCol .echoLine{grid-template-columns:repeat(4,1.6em) 1.4em repeat(4,1.6em)}
+  }
+  .partyCheck{margin-top:8px;width:100%;justify-content:center;border-radius:10px;padding:6px 4px;font-size:12px}
+  .scoreMini{margin-top:8px;font-size:12px;color:var(--muted);line-height:1.6;background:#0e1428;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+  .scoreMini b{color:var(--text);font-size:14px}
+
+  .arenaCol{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+  .practiceMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#cbd7ff;font-size:13px}
+  .pips{display:flex;gap:5px}
+  .pip{width:26px;height:26px;border-radius:8px;border:1px solid #445174;background:#0f1426;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#9fb0d0}
+  .pip.now{border-color:#8aa4ff;color:#fff;box-shadow:0 0 0 2px rgba(111,149,255,.25)}
+  .pip.ok{background:rgba(91,227,125,.2);border-color:var(--ok);color:#dfffe7}
+  .pip.ng{background:rgba(255,105,105,.2);border-color:var(--ng);color:#ffe0e0}
+  .pip.off{opacity:.25}
+  .practiceBar{height:12px;border-radius:999px;background:#18203a;overflow:hidden;border:1px solid #33426a}
+  .practiceFill{height:100%;background:linear-gradient(90deg,#6bdcff,#77f2a3);width:100%;transform-origin:left}
+  .arenaWrap{position:relative;aspect-ratio:1/1;width:100%}
+  .arenaWrap svg{width:100%;height:100%;display:block;border-radius:14px;background:#080b14}
+  .hit{cursor:pointer}
+  .hit:hover .hitRing{stroke:#fff;stroke-width:4}
+  .centerOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4}
+  .centerBox{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .startBtn{pointer-events:auto;min-width:160px;min-height:54px;border-radius:999px;border:2px solid #8aa4ff;background:rgba(7,10,20,.88);box-shadow:0 0 0 3px rgba(111,149,255,.16),0 0 18px rgba(107,220,255,.20);font-size:18px}
+  .finishBtns{display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+  .finishBtns .startBtn{min-width:220px}
+  .finishBtns .brightBtn{background:linear-gradient(180deg,#5b8cff,#3457d5);border-color:#b8ccff;color:#fff;box-shadow:0 0 0 3px rgba(111,149,255,.25),0 0 22px rgba(107,220,255,.45)}
+  .countdown{font-size:76px;font-weight:900;color:#fff;text-shadow:0 0 18px rgba(107,220,255,.55),0 0 32px rgba(107,220,255,.28)}
+  .hidden{display:none !important}
+  .setLabel{display:none}
+  .flash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;pointer-events:none;opacity:0;transition:opacity .12s}
+  .flash.show{opacity:1}
+  .flash span{font-size:clamp(34px,9vw,64px);font-weight:900;padding:10px 26px;border-radius:18px;background:rgba(7,10,20,.82);border:3px solid currentColor;text-shadow:0 0 16px currentColor}
+  .flash.ok span{color:var(--ok)}
+  .flash.ng span{color:var(--ng)}
+  .priority{margin:10px 0 2px;padding:8px 10px;border-radius:10px;background:#0e1428;border:1px solid var(--line);font-size:13.5px;font-weight:800;line-height:1.6;text-align:center}
+  .priority .hi{color:#ff9b9b}.priority .lo{color:#8fb8ff}
+
+  .question{font-size:16px;font-weight:800;text-align:center;min-height:1.5em}
+  .answers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .ans{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:17px;line-height:1.1}
+  .ans small{font-size:11px;color:var(--muted);font-weight:700}
+  .ans.tower{border-color:rgba(167,139,250,.7)}
+  .ans.tether{border-color:rgba(255,155,84,.75)}
+  .ans.correct{background:rgba(91,227,125,.22);border-color:var(--ok)}
+  .ans.wrong{background:rgba(255,105,105,.22);border-color:var(--ng)}
+  .ans.dim{opacity:.4}
+  .feedback{font-size:13.5px;line-height:1.75;background:#0e1428;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:64px}
+  .feedback .ok{color:var(--ok);font-weight:900}
+  .feedback .ng{color:var(--ng);font-weight:900}
+  .feedback .em{color:var(--warn);font-weight:800}
+  .feedback .result{font-size:24px;font-weight:900;color:#fff}
+  .navRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  @media(max-width:620px){.navRow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .navRow button:disabled{opacity:.45}
+  #pauseBtn.paused{background:#3457d5;border-color:#5572e8}
+  .pausedBadge{position:absolute;left:14px;top:12px;z-index:3;font-size:15px;font-weight:900;color:var(--warn);background:rgba(7,10,20,.85);border:1px solid var(--warn);border-radius:10px;padding:4px 10px;pointer-events:none}
+  .navRow button{min-height:40px}
+  .keys{font-size:11.5px;color:var(--muted);text-align:center}
+  details.rule summary{cursor:pointer;font-weight:800;font-size:14px}
+  .ruleGrid{width:100%;border-collapse:separate;border-spacing:4px;margin-top:8px;font-size:13px;text-align:center}
+  .ruleGrid th{color:var(--muted);font-weight:800}
+  .ruleGrid td{border-radius:8px;padding:6px 2px;font-weight:900}
+  .ruleGrid td.tower{background:rgba(167,139,250,.2);color:#e6dcff}
+  .ruleGrid td.tether{background:rgba(255,155,84,.18);color:#ffe3cf}
+  .ruleGrid td.idle{background:rgba(255,255,255,.04);color:#7d88aa}
+  .footnote{font-size:12px;color:var(--muted);line-height:1.7}
+  footer{max-width:980px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:#7d88aa;text-align:center}
+  /* ---- シグマ用 ---- */
+  .partyGlitch{font-size:10px;font-weight:900;border-radius:6px;padding:1px 6px;margin:0 auto 2px;width:max-content}
+  .partyGlitch.mid{background:rgba(167,139,250,.22);color:#e6dcff;border:1px solid rgba(167,139,250,.8)}
+  .partyGlitch.far{background:rgba(90,169,255,.2);color:#d6ebff;border:1px solid rgba(90,169,255,.8)}
+  .markIcon{width:30px;height:24px;display:block}
+  .psIcon{width:30px;height:30px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  .psWrap{position:relative;display:block}
+  .psWrap .preyDot{position:absolute;right:-5px;top:-5px;width:15px;height:15px}
+  .partyRow{min-width:0;grid-template-columns:auto 1fr !important}
+  .spreadTable{table-layout:fixed}
+  .partyTag.ans{background:rgba(86,215,255,.12);color:#cfefff;border:1px solid rgba(86,215,255,.6)}
+  .pip.wide{width:auto;padding:0 8px;cursor:pointer;font-family:inherit}
+  .pip.wide:hover{border-color:#56d7ff;color:#e6f7ff}
+  .centerDebuff{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;display:flex;gap:6px;align-items:center;pointer-events:none;padding:6px 8px;border-radius:14px;background:rgba(7,10,20,.55);border:1px solid rgba(185,197,255,.28)}
+  .centerDebuff svg{width:46px;height:53px;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+  .fixedChip{display:inline-block;padding:7px 12px;border-radius:10px;border:1px solid #445174;background:#0f1426;font-weight:800;font-size:14px}
+  .settingsHead{display:flex;justify-content:space-between;align-items:center;margin:-4px 0 8px}
+  .settingsTitle{font-size:13px;font-weight:800;color:var(--muted)}
+  .settingsToggle{padding:4px 12px;font-size:12px;border-radius:999px}
+  .settingsCard.closed .settingsHead{margin-bottom:-4px}
+  .settingsCard.closed #settingsBody{display:none}
+  /* せまい画面ではみ出さない */
+  main{grid-template-columns:minmax(0,1fr)}
+  .controls .ctl{min-width:0;max-width:100%}
+  .controls select{max-width:100%;min-width:0}
+  .practiceMeta{flex-wrap:wrap}
+  .pips{flex-wrap:wrap}
+  @media(max-width:620px){.pip.wide{padding:0 5px;font-size:11px}}
+  .macroRow{--hb:54px;--hg:7px;display:flex;justify-content:center;align-items:stretch;gap:10px;flex-wrap:nowrap}
+  @media(max-width:620px){.macroRow{--hb:clamp(30px,11vw,54px);--hg:4px;gap:6px;margin-top:10px}}
+  .hotbarWrap{display:flex;justify-content:center}
+  .hotbar{display:grid;grid-template-columns:repeat(3,var(--hb));grid-template-rows:repeat(3,var(--hb));gap:var(--hg);padding:calc(var(--hg) + 3px);border-radius:10px;background:linear-gradient(180deg,#3b4254,#2a303e);border:1px solid #59627a;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),0 6px 14px rgba(0,0,0,.3)}
+  .hotbar button{position:relative;width:var(--hb);height:var(--hb);padding:0;border-radius:8px;border:2px solid #6b7389;background:radial-gradient(circle at 50% 40%,#3a3f4e,#1c1f28 75%);box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -3px 6px rgba(0,0,0,.6);font-family:Georgia,'Times New Roman',serif;font-size:calc(var(--hb) * .5);font-weight:700;line-height:1}
+  .hotbar button span{display:block;text-shadow:0 0 6px currentColor,0 0 1px #fff}
+  .hotbar button.pressed{filter:brightness(1.6)}
+  .hotbar button:disabled{opacity:.4}
+  .hotbar .gap{width:var(--hb);height:var(--hb)}
+  .echoBox{flex:0 1 340px;min-width:0;width:340px;max-width:100%;height:calc(var(--hb) * 3 + var(--hg) * 2 + (var(--hg) + 3px) * 2 + 2px);box-sizing:border-box;background:rgba(5,8,16,.82);border:1px solid #59627a;border-radius:10px;padding:6px 10px;overflow-y:auto;font-size:12px;line-height:1.4;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+  .echo{color:#e8ecf5;margin:0 0 8px;font-family:"MS Gothic","Osaka-Mono",ui-monospace,monospace;white-space:pre;line-height:1.35}
+  @media(max-width:620px){.echoBox{font-size:clamp(8px,2.5vw,12px);padding:4px 6px}}
+  .echoLine{display:grid;grid-template-columns:repeat(4,1.9em) 1.8em repeat(4,1.9em);justify-items:center}
+  .echoLine .bar{color:inherit}
+  .echoLine .ttl{grid-column:span 4}
+  .echoLine .span2{grid-column:span 2}
+  .debuffs{display:flex;align-items:center;gap:2px;justify-content:flex-start}
+  @media(max-width:520px){.debuffs .buffIcon{width:17px;height:21px}.debuffs .bugIcon{width:18px;height:23px}.debuffs .glitchChip svg{width:20px;height:23px}}
+  .bugIcon{width:25px;height:31px;flex:0 0 auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  .buffIcon{width:23px;height:28px;flex:0 0 auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  .glitchChip{display:inline-flex;align-items:center;font-size:0;line-height:1}
+  .glitchChip svg{width:28px;height:32px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+  .chips{display:flex;flex-wrap:wrap;gap:2px}
+  .partyTag.ans{display:none}.partyTag.ans.show{display:inline-block}
+  .partyRole{min-width:0}
+  .chip{font-size:9px;white-space:nowrap;line-height:14px !important;font-weight:900;border-radius:5px;padding:0 4px;line-height:15px}
+  .chip.near{background:rgba(255,120,200,.22);color:#ffd6f0;border:1px solid rgba(255,120,200,.8)}
+  .chip.dist{background:rgba(90,169,255,.2);color:#d6ebff;border:1px solid rgba(90,169,255,.8)}
+  .chip.nodyn{background:rgba(255,255,255,.06);color:#aeb8d7;border:1px solid rgba(255,255,255,.3)}
+  .spreadTable td{font-size:12.5px}
+  .spreadTable td.n{background:rgba(255,107,107,.14);color:#ffd9d9}
+  .spreadTable td.o{background:rgba(86,215,255,.12);color:#cfefff}
+  .spreadTable td.c{background:rgba(255,255,255,.04);color:#7d88aa}
+</style>
+</head>
+<body>
+<header>
+  <h1>P5 シグマ練習</h1>
+  <div class="sub">絶オメガ検証戦 / 前半は散開と押すだけマクロの塔、後半はハロワの立ち位置を練習するページです。</div>
+  <div class="headerLinks">
+    <a class="minorLink" href="https://github.com/pilsnerdrinker/practice-sigma-version#readme" target="_blank" rel="noopener noreferrer">使い方（README）</a>
+    <a class="minorLink" href="https://pilsnerdrinker.github.io/raidshelf/" target="_blank" rel="noopener noreferrer">他の練習ページ：raidshelf</a>
+  </div>
+</header>
+
+<main>
+  <section class="card settingsCard" id="settingsCard">
+    <div class="settingsHead"><span class="settingsTitle">設定</span><button type="button" class="ghost settingsToggle" id="settingsToggle" aria-expanded="true">閉じる</button></div>
+    <div class="controls" id="settingsBody">
+      <span class="ctl"><span class="lbl">散開</span><span class="fixedChip">ハムカツ</span></span>
+      <span class="ctl"><span class="lbl">塔</span>
+        <select id="towerSelect" class="strategySelect" aria-label="塔の方式">
+          <option value="lily" selected>りりど（押すだけマクロ）</option>
+          <option value="nopress">押さない式（22.5°）</option>
+        </select>
+      </span>
+      <span class="ctl"><span class="lbl">後半</span>
+        <select id="strategySelect" class="strategySelect" aria-label="後半の方式">
+          <option value="idyll" selected>イディル</option>
+          <option value="hamkatsu">ハムカツ</option>
+        </select>
+      </span>
+      <span class="ctl"><span class="lbl">モード</span>
+        <select id="modeSelect" aria-label="モード">
+          <option value="full">通し</option>
+          <option value="first">前半のみ（散開・塔）</option>
+          <option value="tower">塔のみ</option>
+          <option value="second">後半のみ（ハロワ）</option>
+        </select>
+      </span>
+      <span class="ctl"><span class="lbl">マクロ</span>
+        <select id="macroSelect" aria-label="マクロの向き">
+          <option value="many">塔の多いほうを北</option>
+          <option value="few">塔の少ないほうを北</option>
+          <option value="random">ランダム（問題ごと）</option>
+        </select>
+      </span>
+      <span class="ctl"><span class="lbl">自分ロール</span>
+        <select id="roleSelect" aria-label="自分ロール"></select>
+      </span>
+      <span class="ctl"><span class="lbl">ミドル／ファー</span>
+        <select id="glitchSelect" aria-label="ミドル／ファー">
+          <option value="random">ランダム</option>
+          <option value="mid">ミドルのみ</option>
+          <option value="far">ファーのみ</option>
+        </select>
+      </span>
+      <span class="ctl"><span class="lbl">制限時間</span>
+        <select id="limitSelect" aria-label="制限時間">
+          <option value="4">4秒</option>
+          <option value="5" selected>5秒</option>
+          <option value="6">6秒</option>
+          <option value="8">8秒</option>
+          <option value="10">10秒</option>
+          <option value="0">なし</option>
+        </select>
+      </span>
+      <span class="ctl"><span class="lbl">配置</span>
+        <select id="layoutSelect" aria-label="配置">
+          <option value="fixAll">整列M：A／塔の北：A／後半F：A</option>
+          <option value="fixBoss">整列M：A／塔：ランダム／後半F：A</option>
+          <option value="random">すべてランダム</option>
+        </select>
+      </span>
+      <label class="checkChip" title="整列が終わるまで、ミドル／ファーをフィールド中央にも表示します"><input type="checkbox" id="centerDebuff"> ミドル／ファーを中央にも表示</label>
+      <label class="checkChip" title="オン：最後の回答のあと3カウントで次の問題へ／オフ：止まる"><input type="checkbox" id="continuous" checked> 連続モード</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="playArea">
+      <div class="partyCol">
+        <div class="partyList" id="partyList"></div>
+        <div class="scoreMini" id="scoreMini"></div>
+      </div>
+      <div class="arenaCol">
+        <div class="practiceMeta">
+          <div class="pips" id="pips"></div>
+          <div id="metaText">未開始</div>
+        </div>
+        <div class="practiceBar"><div class="practiceFill" id="timerFill"></div></div>
+        <div class="arenaWrap">
+          <svg id="arena" viewBox="0 0 600 600" aria-label="arena"></svg>
+          <div class="setLabel" id="setLabel"></div>
+          <div class="centerDebuff hidden" id="centerDebuffBox"></div>
+          <div class="pausedBadge hidden" id="pausedBadge">一時停止中</div>
+          <div class="flash" id="flash"><span></span></div>
+          <div class="centerOverlay" id="overlay">
+            <div class="centerBox">
+              <div class="countdown hidden" id="countdown">3</div>
+              <button class="startBtn" id="startBtn" type="button">スタート</button>
+              <div class="finishBtns hidden" id="finishBtns">
+                <button class="startBtn" id="retryBtn" type="button">同じ問題をもう一回</button>
+                <button class="startBtn brightBtn" id="nextProblemBtn" type="button">次の問題</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="navRow" id="navRow">
+          <button class="ghost" id="pauseBtn" type="button" disabled>一時停止</button>
+          <button class="ghost" id="restartBtn" type="button" disabled>同じ問題を最初から</button>
+          <button class="ghost" id="prevBtn" type="button" disabled>前の問題</button>
+          <button class="primary" id="nextBtn" type="button" disabled>次へ</button>
+          <button class="ghost" id="newBtn" type="button">新しい問題</button>
+        </div>
+        <div class="question" id="question"></div>
+        <div class="macroRow" id="macroRow">
+          <div class="hotbarWrap"><div class="hotbar" id="hotbar"></div></div>
+          <div class="echoBox" id="echoBox" aria-label="チャット"></div>
+        </div>
+        <div class="feedback" id="feedback"></div>
+        <div class="keys">散開位置・塔・ハロワの位置はマップをクリック／マクロはボタンかキー A B C D 1 2 3 4（Enter 次へ・P 一時停止）</div>
+      </div>
+      <div class="macroCol" id="macroCol"></div>
+      <div class="macroWide" id="macroWide"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details class="rule" open>
+      <summary>処理のおさらい（散開：ハムカツ → 塔：りりど押すだけマクロ／押さない式）</summary>
+      <div class="priority">整列　オメガMの前に <span class="hi">○ → × → △ → □</span>（Mに近い順）で2列</div>
+      <table class="ruleGrid spreadTable" id="spreadGrid"></table>
+      <div class="footnote">
+        ・両方に波動砲マーカーが付いたペアのうち、Mに近い方が❶（左＝北／右＝南）、遠い方が❷（左＝西／右＝東）。<br>
+        ・片方だけマーカーのペアのうち、Mに近い方が①（無職＝北東／マーカー＝南西）、遠い方が②（無職＝北西／マーカー＝南東）。<br>
+        ・方角はすべてオメガMを北として見たとき。ミドルはマーカーの内側付近、ファーは外周まで。<br>
+        ・散開した位置にあるマーカーのマクロを押して、入る塔を確認します（1・2担当は必ず2人塔）。<br>
+        ・<b>押さない式</b>：散開位置から全員が時計回りに22.5°ずれてマーカーの間に立つ。自分の正面（直線上）の塔は踏まず、それ以外で一番近い塔を踏む。同じ距離に2本あるときは2人塔。マクロや塔の向きの判断はいらない。
+      </div>
+      <table class="ruleGrid" id="towerGrid"></table>
+      <div class="footnote">
+        ・ペア内の左右はアプリでは優先度（H1 MT ST D1 D2 D3 D4 H2）の高い方を左にしています。<br>
+        ・塔の配置はM側に塔4つ／反対側に塔4つの2パターン。アプリの塔の位置は目安です。
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <details class="rule" open>
+      <summary>処理のおさらい（後半：ハロワ）</summary>
+      <div class="priority">優先度　<span class="hi">1</span> ← MT ST H1 H2 D1 D2 D3 D4 → <span class="lo">6</span>　<span style="color:var(--muted);font-weight:700">（ニア・ディスタンス持ちは除外／デルタでデュナミスを貰っていない人は最下位）</span></div>
+      <table class="ruleGrid spreadTable" id="hwGrid"></table>
+      <div class="footnote">
+        ・オメガFを北（ビームのスタート位置12時）、アームユニットは南東・南西（腕からのXの波動砲が中央を通る位置）。<br>
+        ・<b>直線</b>：1・2・3はアームユニットの無い側（F側）、4・5・6とニア・ディスタンスはアームユニットの有る側。ビームの回転と逆側（ビームが離れていく側）のすぐ横に立つ。<br>
+        ・<b>女安置</b>（ビームが30度ほど回ったところ）：Fが脚ならビームが回り始めたらすぐ付いていき、脚の安置（Fと中央を結ぶ直線）に入る／Fが杖ならFからの十字範囲を一瞬待って避けてから付いていく。ビームは100度ほど回って止まります。<br>
+        ・<b>最終散開</b>（ビームが45度ほど回ったところ）：最終位置へ散開して、波動砲とニア・ディスタンスを処理。表は時計回りのとき。反時計回りはニアの3人組（ニア・5・6）が東西反転。
+      <br>
+        ・<b>後半ハムカツ</b>：ハロニア・ハロファーの人を除いて、<b>バインド1〜3</b>はデュナミスありの人にパーティの上から、<b>アタック1〜3</b>はまだマーカーのない人に上から付ける（デュナミスなしの人はアタック側になる）。<br>
+        　最終散開：バインド1＝北東の外周／バインド2＝北西の外周／バインド3＝北（F側）の外周／アタック1＝南（腕側）の外周／アタック2・3＝南の内側の西・東／ニア＝西寄りの内側／ファー＝中央の少しF側。バインドはF側、アタックとニア・ファーは腕側からスタート。
+      </div>
+    </details>
+  </section>
+</main>
+<footer>個人制作・非公式のファンメイド練習ページです。FINAL FANTASY XIV © SQUARE ENIX</footer>
+
+<script>
+/* ============================================================
+ * 定義
+ * ============================================================ */
+const ROLES = ['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
+const PRIO = ['H1', 'MT', 'ST', 'D1', 'D2', 'D3', 'D4', 'H2'];
+const SHAPES = ['circle', 'cross', 'triangle', 'square'];          // 整列順（Mに近い順）
+const SHAPE_LABEL = { circle: '○', cross: '×', triangle: '△', square: '□' };
+const SHAPE_COLOR = { circle: '#ff5a6e', cross: '#5aa9ff', triangle: '#5be37d', square: '#d58cff' };
+const WM_ANGLE = { A: 0, '1': 45, B: 90, '2': 135, C: 180, '3': 225, D: 270, '4': 315 };
+const WM_COLOR = { A: '#ff6b6b', '1': '#ff6b6b', B: '#ffd166', '2': '#ffd166', C: '#5aa9ff', '3': '#5aa9ff', D: '#c084fc', '4': '#c084fc' };
+const HOTBAR = ['A', 'B', 'C', 'D', '1', '2', '3', '4'];
+const DIR_NAME = { 0: '北', 45: '北東', 90: '東', 135: '南東', 180: '南', 225: '南西', 270: '西', 315: '北西' };
+const C = 300, R_ARENA = 272, R_WM = 178, R_MID = 150, R_FAR = 252, R_TOWER = 196, TOWER_R = 34;
+
+// 塔（塔の多いほうを北としたときの角度。マイナス＝左）
+const TOWER_DEF = {
+  mid: [{ id: 'D1', a: -67.5, n: 2 }, { id: 'A', a: -22.5, n: 1 }, { id: 'B', a: 22.5, n: 1 }, { id: 'C2', a: 67.5, n: 2 }, { id: '4', a: 157.5, n: 1 }, { id: '3', a: 202.5, n: 1 }],
+  far: [{ id: 'D', a: -67.5, n: 1 }, { id: 'A1', a: -22.5, n: 2 }, { id: 'B2', a: 22.5, n: 2 }, { id: 'C', a: 67.5, n: 1 }, { id: '34', a: 180, n: 2 }]
+};
+const TOWER_MAP = {
+  mid: { A: 'A', B: 'B', D: 'D1', '1': 'D1', C: 'C2', '2': 'C2', '3': '3', '4': '4' },
+  far: { A: 'A1', '1': 'A1', B: 'B2', '2': 'B2', D: 'D', C: 'C', '3': '34', '4': '34' }
+};
+const TOWER_LABEL = { A: 'A', B: 'B', D1: 'D/1', C2: 'C/2', '3': '3', '4': '4', A1: 'A/1', B2: 'B/2', D: 'D', C: 'C', '34': '3/4' };
+// マクロの4行（塔の多いほうを北）：上段／両端／空行／反対側
+const ECHO_ROWS = {
+  mid: [['', 'A', 'B', ''], ['D1', '', '', 'C2'], ['', '', '', ''], ['', '3', '4', '']],
+  far: [['', 'A1', 'B2', ''], ['D', '', '', 'C'], ['', '', '', ''], ['', '34*', '', '']]
+};
+
+/* ============================================================
+ * 小物
+ * ============================================================ */
+const $ = id => document.getElementById(id);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const norm = d => ((d % 360) + 360) % 360;
+const angDiff = (a, b) => { const d = Math.abs(norm(a) - norm(b)); return Math.min(d, 360 - d); };
+const polar = (r, deg) => { const t = deg * Math.PI / 180; return { x: r * Math.sin(t), y: -r * Math.cos(t) }; };
+const angleOf = (x, y) => norm(Math.atan2(x, -y) * 180 / Math.PI);
+const wmAt = deg => Object.keys(WM_ANGLE).find(k => WM_ANGLE[k] === norm(Math.round(deg)));
+const relToAbs = (x, y, deg) => { const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); return { x: x * c - y * s, y: x * s + y * c }; };
+const roleClass = r => (r === 'MT' || r === 'ST') ? 'tank' : r[0] === 'H' ? 'healer' : 'dps';
+const ROLE_FILL = { tank: '#4c7dff', healer: '#2fae60', dps: '#d8434f' };
+const fmt = ms => (ms / 1000).toFixed(2) + '秒';
+const LS = 'raidshelf.top-p5-sigma.settings';
+
+/* 後半（ハロワ・イディル式）：Fを北、時計回りのときの最終位置 */
+const HW_PRIO = ['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
+const HW_POS = { 1: [315, 250], 2: [45, 250], 3: [0, 250], 4: [180, 250], 5: [257, 250], 6: [281, 250], near: [282, 112], dist: [180, 100] };   // ファー：Cマーカーの少し上（中央寄り）
+const HW_MIRROR = new Set(['5', '6', 'near']);           // 反時計回りで東西反転
+/* 後半ハムカツ：バインド1〜3はF側の外周、アタック1〜3は腕側。ファーは中央の少しF側、ニアは西の内側 */
+const HAM_POS = { b1: [45, 250], b2: [315, 250], b3: [0, 250], a1: [180, 255], a2: [194, 155], a3: [162, 158], near: [253, 155], dist: [0, 100] };
+const HAM_LABEL = { b1: 'バインド1', b2: 'バインド2', b3: 'バインド3', a1: 'アタック1', a2: 'アタック2', a3: 'アタック3', near: 'ニア', dist: 'ファー' };
+const HAM_DESC = { b1: 'F側から見て右斜め（北東）の外周', b2: '左斜め（北西）の外周', b3: 'F側（北）の外周', a1: '腕側（南）の外周', a2: '南の内側・やや西', a3: '南の内側・やや東', near: '西寄りの内側', dist: '中央の少しF側（北）' };
+const endsAtTower = () => state.mode === 'first' || state.mode === 'tower';
+const isHam = () => state.strategy === 'hamkatsu';
+const HW_LABEL = { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', near: 'ニア', dist: 'ファー' };
+const HW_DESC = {
+  1: 'F側から見て左斜め（北西）の外周・腕の波動砲誘導', 2: '右斜め（北東）の外周・腕の波動砲誘導',
+  3: 'F側（北）の外周', 4: '腕側（南）の外周',
+  5: '{W}の外周・下側（腕側寄り）', 6: '{W}の外周・上側（F側寄り）',
+  near: '{W}寄りの内側', dist: 'Cマーカーの少し上（中央寄り）'
+};
+const STEP_LABEL = { line: '整列', spread: '散開', macro: '線', tower: '塔', hwStart: '直線', hwFemale: '女安置', hwFinal: '最終散開' };
+const MODE_STEPS = { tower: ['macro', 'tower'], full: ['line', 'spread', 'macro', 'tower', 'hwStart', 'hwFemale', 'hwFinal'], first: ['line', 'spread', 'macro', 'tower'], second: ['hwStart', 'hwFemale', 'hwFinal'] };
+
+/* ============================================================
+ * 状態
+ * ============================================================ */
+const state = {
+  me: 'MT', mode: 'full', glitchMode: 'random', limit: 5, strategy: 'idyll', towerMethod: 'lily', layout: 'fixAll', macro: 'many', continuous: true, centerDebuff: false, showPartyAnswers: false,
+  history: [], histIdx: -1,
+  prob: null, sol: null,
+  phase: 'idle',            // idle | countdown | spread | wait | tower | finished
+  paused: false,
+  pressed: [], line: null, spread: null, tower: null, hwStart: null, hwFemale: null, hwFinal: null,
+  pos: {},
+  correct: 0, total: 0, streak: 0
+};
+try { Object.assign(state, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
+if (!['fixAll', 'fixBoss', 'random'].includes(state.layout)) state.layout = 'fixAll';
+if (!['idyll', 'hamkatsu'].includes(state.strategy)) state.strategy = 'idyll';
+if (!['lily', 'nopress'].includes(state.towerMethod)) state.towerMethod = 'lily';
+delete state.view;
+function saveSettings() {
+  const { me, mode, glitchMode, limit, strategy, towerMethod, layout, macro, continuous, centerDebuff } = state;
+  try { localStorage.setItem(LS, JSON.stringify({ me, mode, glitchMode, limit, strategy, towerMethod, layout, macro, continuous, centerDebuff })); } catch (e) {}
+}
+
+/* 一時停止できる時計とタイマー */
+let pausedTotal = 0, pauseStart = 0, pending = null;
+const now = () => performance.now() - pausedTotal - (state.paused ? performance.now() - pauseStart : 0);
+function schedule(fn, ms) { cancelPending(); pending = { fn, due: now() + ms, h: 0 }; armPending(); }
+function armPending() {
+  if (!pending || state.paused) return;
+  clearTimeout(pending.h);
+  pending.h = setTimeout(() => { if (state.paused || !pending) return; const p = pending; pending = null; p.fn(); }, Math.max(0, pending.due - now()));
+}
+function cancelPending() { if (pending) { clearTimeout(pending.h); pending = null; } }
+
+/* ============================================================
+ * 問題と正解
+ * ============================================================ */
+function genProblem() {
+  const glitch = state.glitchMode === 'random' ? pick(['mid', 'far']) : state.glitchMode;
+  const order = shuffle(ROLES), players = {};
+  SHAPES.forEach((s, i) => { players[order[2 * i]] = { shape: s, prey: true }; players[order[2 * i + 1]] = { shape: s, prey: true }; });
+  shuffle(SHAPES).slice(0, 2).forEach(s => { players[pick(ROLES.filter(r => players[r].shape === s))].prey = false; });
+  const sh = shuffle(ROLES);
+  const hw = { fDir: pick([0, 45, 90, 135, 180, 225, 270, 315]), cw: Math.random() < 0.5, staff: Math.random() < 0.5,
+    near: sh[0], dist: sh[1], noDyn: shuffle(ROLES).slice(0, 2) };
+  const macroDir = Math.random() < 0.5 ? 'many' : 'few';
+  const useMacro = state.macro === 'random' ? macroDir : state.macro;
+  const lay = state.layout;
+  const mDir = lay === 'random' ? pick([0, 45, 90, 135, 180, 225, 270, 315]) : 0;          // 整列：MをAに
+  if (lay !== 'random') hw.fDir = 0;                                                        // 後半：FをAに
+  // 塔：マクロの北をAに（＝M側に塔4つかどうかをマクロの向きで決める）
+  const flip = lay === 'fixAll' ? useMacro === 'few' : Math.random() < 0.5;
+  return { glitch, mDir, flip, macroDir, players, hw };
+}
+function solve(p) {
+  const pairs = SHAPES.map((s, i) => {
+    const m = ROLES.filter(r => p.players[r].shape === s).sort((a, b) => PRIO.indexOf(a) - PRIO.indexOf(b));
+    return { shape: s, row: i, members: m, prey: m.filter(r => p.players[r].prey).length };
+  });
+  const two = pairs.filter(q => q.prey === 2), one = pairs.filter(q => q.prey === 1);
+  const out = { pairs };
+  const set = (r, rel, tag, why) => {
+    const abs = norm(rel + p.mDir), wm = wmAt(abs);
+    out[r] = { rel, abs, wm, tag, why, tower: state.towerMethod === 'nopress' ? nopressTower(p, abs) : TOWER_MAP[p.glitch][wm] };
+  };
+  const S = q => SHAPE_LABEL[q.shape];
+  set(two[0].members[0], 0, '❶左', `${S(two[0])}ペア（両方マーカー・Mに近い＝❶）の左`);
+  set(two[0].members[1], 180, '❶右', `${S(two[0])}ペア（両方マーカー・Mに近い＝❶）の右`);
+  set(two[1].members[0], 270, '❷左', `${S(two[1])}ペア（両方マーカー・Mから遠い＝❷）の左`);
+  set(two[1].members[1], 90, '❷右', `${S(two[1])}ペア（両方マーカー・Mから遠い＝❷）の右`);
+  [[one[0], '①', 45, 225, 'Mに近い'], [one[1], '②', 315, 135, 'Mから遠い']].forEach(([q, tag, u, m, w]) => {
+    q.members.forEach(r => {
+      const mk = p.players[r].prey;
+      set(r, mk ? m : u, tag + (mk ? 'マーカー' : '無職'), `${S(q)}ペア（片側マーカー・${w}＝${tag}）の${mk ? 'マーカー' : '無職'}`);
+    });
+  });
+  return out;
+}
+
+function solveHW(p) {
+  if (state.strategy === 'hamkatsu') return solveHWHam(p);
+  const h = p.hw, out = {};
+  const rest = HW_PRIO.filter(r => r !== h.near && r !== h.dist)
+    .sort((a, b) => (h.noDyn.includes(a) - h.noDyn.includes(b)) || (HW_PRIO.indexOf(a) - HW_PRIO.indexOf(b)));
+  const put = (r, slot) => {
+    let [a, rad] = HW_POS[slot];
+    if (!h.cw && HW_MIRROR.has(String(slot))) a = 360 - a;
+    out[r] = { slot: String(slot), rel: a, r: rad, abs: norm(a + h.fDir), side: (slot === 1 || slot === 2 || slot === 3) ? 'F' : 'arm' };
+  };
+  rest.forEach((r, i) => put(r, i + 1));
+  put(h.near, 'near'); put(h.dist, 'dist');
+  out._order = rest;
+  return out;
+}
+/* 後半ハムカツのマーカー：
+   バインド1〜3＝ハロワなし・デュナミスありの人をパーティの上から
+   アタック1〜3＝ハロワなし・まだマーカーのない人を上から */
+function solveHWHam(p) {
+  const h = p.hw, out = {};
+  const noHello = HW_PRIO.filter(r => r !== h.near && r !== h.dist);
+  const binds = noHello.filter(r => !h.noDyn.includes(r)).slice(0, 3);
+  const attacks = noHello.filter(r => !binds.includes(r)).slice(0, 3);
+  const put = (r, slot) => { const [a, rad] = HAM_POS[slot]; out[r] = { slot, rel: a, r: rad, abs: norm(a + h.fDir), side: slot[0] === 'b' ? 'F' : 'arm' }; };
+  binds.forEach((r, i) => put(r, 'b' + (i + 1)));
+  attacks.forEach((r, i) => put(r, 'a' + (i + 1)));
+  put(h.near, 'near'); put(h.dist, 'dist');
+  out._order = noHello; out._binds = binds; out._attacks = attacks;
+  return out;
+}
+const hwDesc = (slot, cw) => isHam() ? HAM_DESC[slot] : HW_DESC[slot].replace('{W}', cw ? '西' : '東');
+const hwLabel = slot => (isHam() ? HAM_LABEL : HW_LABEL)[slot];
+
+/* ============================================================
+ * 描画：パーティ
+ * ============================================================ */
+function shapeSvg(shape, x, y, k, sw) {
+  const c = SHAPE_COLOR[shape];
+  if (shape === 'circle') return `<circle cx="${x}" cy="${y}" r="${k}" fill="none" stroke="${c}" stroke-width="${sw}"/>`;
+  if (shape === 'cross') return `<path d="M${x - k} ${y - k}L${x + k} ${y + k}M${x - k} ${y + k}L${x + k} ${y - k}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>`;
+  if (shape === 'triangle') return `<path d="M${x} ${y - k * 1.05}L${x + k * 1.1} ${y + k * .85}L${x - k * 1.1} ${y + k * .85}Z" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  return `<rect x="${x - k * .9}" y="${y - k * .9}" width="${k * 1.8}" height="${k * 1.8}" fill="none" stroke="${c}" stroke-width="${sw}"/>`;
+}
+function preySvg(x, y, k, sw) {
+  return `<g stroke="#ff4d5e" stroke-width="${sw}" fill="none"><circle cx="${x}" cy="${y}" r="${k * .65}"/><path d="M${x - k} ${y}H${x + k}M${x} ${y - k}V${y + k}"/></g>`;
+}
+function psShapeRaw(mk, x, y, s = 1) {
+  const c = SHAPE_COLOR[mk];
+  if (mk === 'circle') return `<circle cx="${x}" cy="${y}" r="${7 * s}" fill="none" stroke="${c}" stroke-width="3"/>`;
+  if (mk === 'cross') return `<path d="M${x - 6 * s} ${y - 6 * s}L${x + 6 * s} ${y + 6 * s}M${x + 6 * s} ${y - 6 * s}L${x - 6 * s} ${y + 6 * s}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
+  if (mk === 'triangle') return `<path d="M${x} ${y - 7 * s}L${x + 7 * s} ${y + 6 * s}H${x - 7 * s}Z" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`;
+  return `<rect x="${x - 6 * s}" y="${y - 6 * s}" width="${12 * s}" height="${12 * s}" fill="none" stroke="${c}" stroke-width="3"/>`;
+}
+const showPS = () => scene() === 'first' && ['line', 'lineAns'].includes(state.phase);         // プレステは整列が終わるまで
+const showPrey = () => scene() === 'first' && ['lining', 'spread', 'spreadAns'].includes(state.phase);
+/* 塔のタイミングで付くマーカー（後半の優先度）。イディル：1〜5番にアタック1〜5 */
+const signsVisible = () => !!state.prob && (scene() === 'hw' || ['tower', 'towerAns'].includes(state.phase) || (state.phase === 'finished' && endsAtTower()));
+function signOf(r) {
+  const slot = state.hwSol && state.hwSol[r] && state.hwSol[r].slot;
+  if (isHam()) { const m = /^([ab])([1-3])$/.exec(slot || ''); return m ? { type: m[1] === 'b' ? 'bind' : 'attack', n: +m[2] } : null; }
+  if (/^[1-5]$/.test(slot || '')) return { type: 'attack', n: +slot };
+  return null;
+}
+function signSvg(sg, y) {
+  if (sg.type === 'attack') {     // アタック：黄色い六角形（上下が辺）の中に大きい数字
+    const hx = r => { const h = r * 0.866; return `${r},0 ${r / 2},${h} ${-r / 2},${h} ${-r},0 ${-r / 2},${-h} ${r / 2},${-h}`; };
+    return `<g transform="translate(0 ${y})"><polygon points="${hx(16)}" fill="rgba(24,18,4,.9)" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
+      <polygon points="${hx(16)}" fill="none" stroke="#f0cf6a" stroke-width="2.8" stroke-linejoin="round" filter="url(#glow)"/><polygon points="${hx(12.5)}" fill="none" stroke="rgba(240,207,106,.45)" stroke-width="1"/>
+      <text y="7" text-anchor="middle" font-size="20" font-weight="900" fill="#fff6d6" stroke="#000" stroke-width="3" paint-order="stroke">${sg.n}</text></g>`;
+  }
+  // バインド：紫の丸に数字
+  return `<g transform="translate(0 ${y})"><circle r="12" fill="rgba(20,10,34,.88)" stroke="#000" stroke-width="5"/><circle r="12" fill="none" stroke="#c49bff" stroke-width="2.6"/><text y="4.6" text-anchor="middle" font-size="13" font-weight="900" fill="#f1e6ff">${sg.n}</text></g>`;
+}
+function markIconSvg(r) {
+  if (!state.prob || !showPS()) return `<svg class="psIcon" viewBox="0 0 40 40" style="opacity:.35"><rect x="3" y="3" width="34" height="34" rx="9" fill="none" stroke="#445174" stroke-width="2" stroke-dasharray="4 4"/></svg>`;
+  const p = state.prob.players[r], c = SHAPE_COLOR[p.shape];
+  const box = `<svg class="psIcon" viewBox="0 0 40 40"><rect x="3" y="3" width="34" height="34" rx="9" fill="#10152a" stroke="${c}" stroke-opacity=".55" stroke-width="2"/>${psShapeRaw(p.shape, 20, 20, 1.3)}</svg>`;
+  const prey = p.prey && showPrey() ? `<svg class="preyDot" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#2a0c12" stroke="#ff4d5e" stroke-width="1.5"/>${preySvg(10, 10, 6, 1.8)}</svg>` : '';
+  return `<span class="psWrap">${box}${prey}</span>`;
+}
+function renderParty() {
+  const reveal = state.showPartyAnswers && state.phase === 'finished';
+  const p = state.prob, g = p ? p.glitch : null;
+  $('partyList').innerHTML = '<div class="partyHead">パーティ</div>'
+    + ROLES.map(r => {
+      const s = state.sol && state.sol[r], h = state.hwSol && state.hwSol[r];
+      const hl = p && state.phase !== 'idle' ? (p.hw.near === r ? helloIconSvg('near') : p.hw.dist === r ? helloIconSvg('far') : '') : '';
+      const chips = '';
+      const dy = p && state.phase !== 'idle' && !p.hw.noDyn.includes(r) ? dynamisIconSvg(1) : '';
+      const gl = g && state.mode !== 'second' && state.phase !== 'idle' ? `<span class="glitchChip" title="${g === 'mid' ? 'ミドル' : 'ファー'}">${glitchIconSvg(g === 'mid' ? 'mid' : 'remote')}</span>` : '';
+      const ans = !s ? '-' : endsAtTower() ? s.wm + '→' + towerName(s.tower) : state.mode === 'second' ? 'ハロワ ' + hwLabel(h.slot) : TOWER_LABEL[s.tower] + '／' + hwLabel(h.slot);
+      return `<div class="partyRow${r === state.me ? ' meSelected' : ''}" data-role="${r}" title="クリックで自分に設定">
+        <div class="partyRole"><span class="roleName ${roleClass(r)}">${r}</span>${chips ? `<span class="chips">${chips}</span>` : ''}<span class="partyTag ans${reveal && s ? ' show' : ''}">${ans}</span></div>
+        <div class="debuffs">${dy}${hl}${gl}</div>
+      </div>`;
+    }).join('');
+  document.querySelectorAll('#partyList .partyRow').forEach(row => row.addEventListener('click', () => setMe(row.dataset.role)));
+}
+/* ミドル／ファーのデバフアイコン：盾の中央に縦線、ミドルは2人が隣り合い、ファーは2人が端まで離れる */
+function glitchIconSvg(kind) {
+  const xs = kind === 'mid' ? [14.6, 25.4] : [7.6, 32.4];
+  const k = kind;
+  const people = xs.map(x => `<ellipse cx="${x}" cy="29.5" rx="6.6" ry="10.5" fill="url(#gb-${k})" stroke="#161616" stroke-width="1.3"/><ellipse cx="${x}" cy="13.8" rx="5" ry="4.9" fill="url(#gh-${k})" stroke="#161616" stroke-width="1.3"/>`).join('');
+  const inner = 'M6.2 7.2Q6.2 5.2 8.2 5.2H31.8Q33.8 5.2 33.8 7.2V33L20 40.8L6.2 33Z';
+  return `<svg viewBox="0 0 40 46" aria-hidden="true"><defs>
+    <linearGradient id="gm-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a9a9a"/><stop offset=".45" stop-color="#5e5e5e"/><stop offset="1" stop-color="#2e2e2e"/></linearGradient>
+    <linearGradient id="gr-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6e6e6"/><stop offset="1" stop-color="#8c8c8c"/></linearGradient>
+    <linearGradient id="gb-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#eef0e2"/><stop offset="1" stop-color="#dfe8b8"/></linearGradient>
+    <radialGradient id="gh-${k}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9dccc"/></radialGradient>
+    <clipPath id="gc-${k}"><path d="${inner}"/></clipPath></defs>
+    <path d="M3.5 6.5Q3.5 2.5 7.5 2.5H32.5Q36.5 2.5 36.5 6.5V34.5L20 44L3.5 34.5Z" fill="url(#gr-${k})" stroke="#2a2a2a" stroke-width="1.2"/>
+    <path d="${inner}" fill="url(#gm-${k})"/>
+    <g clip-path="url(#gc-${k})">${people}<rect x="19.1" y="4" width="1.8" height="40" fill="#121212"/></g></svg>`;
+}
+/* ハロニア／ハロファー：P5デルタ練習ページと同じデバフアイコン */
+const SHIELD = 'M3 5H37V31L20 45L3 31Z';
+const person = (x, y, sc, fill, stroke = 'none') =>
+  `<g transform="translate(${x} ${y}) scale(${sc})"><circle cx="0" cy="-6.2" r="3.4" fill="${fill}" stroke="${stroke}" stroke-width="1"/><path d="M-5.2 5.5V0.5Q-5.2 -2.4 -2.2 -2.4H2.2Q5.2 -2.4 5.2 0.5V5.5Z" fill="${fill}" stroke="${stroke}" stroke-width="1"/></g>`;
+const outlinedPath = d => `<path d="${d}" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+/* ハロニア／ハロファー */
+function helloIconSvg(k) {
+  const name = k === 'near' ? 'ハローワールド：ニア' : 'ハローワールド：ファー';
+  const id = 'hl' + k + Math.random().toString(36).slice(2, 7);
+  let defs, body;
+  if (k === 'near') {      // 上が赤・下が緑。白い左向きの短い直線矢印、黒い人が2人近くに並ぶ
+    defs = `<clipPath id="${id}c"><path d="${SHIELD}"/></clipPath>`;
+    body = `<g clip-path="url(#${id}c)"><rect x="0" y="0" width="40" height="24" fill="#d04a4a"/><rect x="0" y="24" width="40" height="24" fill="#3ca35f"/></g>`
+      + outlinedPath('M27 14H13M18 9L13 14L18 19')
+      + person(16.5, 33, 1.05, '#141414') + person(23.5, 33, 1.05, '#141414');
+  } else {                 // 青。白い左向きの上に湾曲した矢印、黒い人が2人離れている
+    defs = `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f86d6"/><stop offset="1" stop-color="#2f5fae"/></linearGradient>`;
+    body = `<path d="${SHIELD}" fill="url(#${id}g)"/>`
+      + outlinedPath('M31 19Q20 3 10 17M10 11L10 17L16 17')
+      + person(10.5, 33, 1.05, '#141414') + person(29.5, 33, 1.05, '#141414');
+  }
+  return `<svg class="bugIcon" viewBox="0 0 40 48" aria-label="${name}"><title>${name}</title><defs>${defs}</defs>${body}
+    <path d="${SHIELD}" fill="none" stroke="#0a0d1a" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+}
+/* デュナミス（バフ）：デバフと上下逆の五角形、黒っぽい背景に黄色い炎、右上に個数 */
+function dynamisIconSvg(n = 1) {
+  const id = 'dy' + Math.random().toString(36).slice(2, 7);
+  const BUFF = 'M20 3L37 15V44H3V15Z';
+  return `<svg class="buffIcon" viewBox="0 0 40 48" overflow="visible" aria-label="デュナミス ${n}"><title>デュナミス（${n}）</title><defs>
+    <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3528"/><stop offset="1" stop-color="#121010"/></linearGradient>
+    <radialGradient id="${id}f" cx=".5" cy=".62" r=".55"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffe066"/><stop offset=".75" stop-color="#f0a020"/><stop offset="1" stop-color="#b85a10" stop-opacity="0"/></radialGradient>
+    <clipPath id="${id}c"><path d="${BUFF}"/></clipPath></defs>
+    <path d="${BUFF}" fill="url(#${id}b)"/>
+    <g clip-path="url(#${id}c)">
+      <circle cx="20" cy="30" r="15" fill="url(#${id}f)" opacity=".75"/>
+      <path d="M20 13Q27 22 27 30Q27 38 20 39Q13 38 13 30Q13 24 17 19Q17 25 20 27Q19 20 20 13Z" fill="#ffd23f" stroke="#fff3b0" stroke-width="1"/>
+      <path d="M20 24Q24 29 23.5 33Q23 37 20 37Q17 37 16.5 33Q16.5 29 20 24Z" fill="#fffbe6"/>
+    </g>
+    <path d="${BUFF}" fill="none" stroke="#8a7a50" stroke-width="1.8" stroke-linejoin="round"/>
+    <text x="43" y="14" text-anchor="end" font-size="22" font-weight="900" fill="#fff" stroke="#000" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${n}</text></svg>`;
+}
+function renderScore() {
+  const acc = state.total ? Math.round(state.correct / state.total * 100) + '%' : '-';
+  $('scoreMini').innerHTML = `正解 <b>${state.correct}</b> / ${state.total}<br>正答率 ${acc}<br>連続 ${state.streak}`;
+}
+function stepResult(k) {
+  if (k === 'spread') return state.spread && state.spread.ok;
+  if (k === 'macro') return state.tower && (state.towerMethod === 'nopress' || state.tower.macro === 'ok' || state.tower.macro === 'retry');
+  if (k === 'tower') return state.tower && state.tower.ok;
+  return state[k] && state[k].ok;
+}
+function stepDone(k) { return k === 'macro' || k === 'tower' ? !!state.tower : !!state[k]; }
+function renderPips() {
+  const cur = { line: 'line', spread: 'spread', spreadAns: 'macro', tower: 'tower', hwStart: 'hwStart', hwFemale: 'hwFemale', hwFinal: 'hwFinal' }[state.phase];
+  $('pips').innerHTML = MODE_STEPS[state.mode].map(k => {
+    const cls = stepDone(k) ? (stepResult(k) ? 'ok' : 'ng') : (k === cur ? 'now' : '');
+    return `<button type="button" class="pip wide ${cls}" data-step="${k}" title="${STEP_LABEL[k]}から始める">${STEP_LABEL[k]}</button>`;
+  }).join('');
+}
+function renderMeta() {
+  const t = { idle: '未開始', countdown: '準備中', line: '整列', lineAns: '整列（回答）', spread: '散開', spreadAns: '線', tower: '塔', towerAns: '後半へ', hwStart: '直線', hwStartAns: '直線（回答）', hwFemale: '女安置', hwFemaleAns: '女安置（回答）', hwFinal: '最終散開', finished: '完了' }[state.phase];
+  const p = state.prob;
+  const extra = !p ? '' : (scene() === 'hw' ? ` / ${p.hw.cw ? '時計回り' : '反時計回り'}` : ` / ${p.glitch === 'mid' ? 'ミドル' : 'ファー'}${state.macro === 'random' ? ` / マクロ：塔の${macroOf() === 'many' ? '多い' : '少ない'}ほうを北` : ''}`);
+  $('metaText').textContent = t + extra;
+  $('setLabel').textContent = { line: '整列', lineAns: '整列', spread: '散開', spreadAns: '線', tower: '塔', towerAns: '塔', hwStart: '直線', hwStartAns: '直線', hwFemale: '女安置', hwFemaleAns: '女安置', hwFinal: '最終散開' }[state.phase] || '';
+}
+
+/* ============================================================
+ * 描画：アリーナ
+ * ============================================================ */
+function scene() {
+  const ph = state.phase;
+  if (!state.prob || ph === 'idle') return null;
+  if (['hwStart', 'hwStartAns', 'hwFemale', 'hwFemaleAns', 'hwFinal'].includes(ph)) return 'hw';
+  if (ph === 'countdown') return state.mode === 'second' ? 'hw' : 'first';
+  if (ph === 'finished') return endsAtTower() ? 'first' : 'hw';
+  return 'first';
+}
+/* マクロの向き（ランダムのときは問題ごと） */
+const macroOf = () => state.macro === 'random' ? (state.prob ? state.prob.macroDir : 'many') : state.macro;
+/* 塔フェーズで「マクロの北」にあたる向き：塔の多いほう（少ないほうを北のマクロなら反対） */
+const towerNorth = () => { const p = state.prob, many = p.flip ? p.mDir + 180 : p.mDir; return macroOf() === 'few' ? many + 180 : many; };
+const inTowerView = () => scene() === 'first' && ['tower', 'towerAns'].includes(state.phase) || (state.phase === 'finished' && endsAtTower());
+function WR() { return 0; }   // フィールドは回さない（A＝上）
+const up = (x, y) => `rotate(${-WR()} ${x} ${y})`;
+/* 押さない式：散開位置から時計回りに22.5°ずれ、正面（直線上）の塔を除いて一番近い塔。同じ距離なら2人塔 */
+function towerAbs(p) { const north = p.flip ? p.mDir + 180 : p.mDir; return TOWER_DEF[p.glitch].map(t => ({ ...t, abs: norm(north + t.a) })); }
+function nopressTower(p, abs) {
+  const me = norm(abs + 22.5);
+  const c = towerAbs(p).map(t => ({ t, d: angDiff(t.abs, me) })).filter(x => x.d > 1);
+  const min = Math.min(...c.map(x => x.d));
+  const best = c.filter(x => Math.abs(x.d - min) < 1e-6);
+  return (best.find(x => x.t.n === 2) || best[0]).t.id;
+}
+/* 塔の呼び方：りりどはマクロの名前、押さない式は「3C間」のようにマーカーの間 */
+const WM_ORDER = ['A', '1', 'B', '2', 'C', '3', 'D', '4'];
+function towerName(id) {
+  if (state.towerMethod !== 'nopress' || !state.prob) return TOWER_LABEL[id];
+  const t = towerAbs(state.prob).find(x => x.id === id); if (!t) return TOWER_LABEL[id];
+  const k = t.abs / 45;
+  if (Math.abs(k - Math.round(k)) < 1e-6) return WM_ORDER[Math.round(k) % 8] + 'の前';
+  const a = WM_ORDER[Math.floor(k) % 8], b = WM_ORDER[(Math.floor(k) + 1) % 8];
+  return (isNaN(+a) ? b + a : a + b) + '間';
+}
+function towerPositions() {
+  const p = state.prob, north = p.flip ? p.mDir + 180 : p.mDir;
+  return TOWER_DEF[p.glitch].map(t => ({ ...t, ...polar(R_TOWER, north + t.a) }));
+}
+/* 中央の基本散開（フィールド固定：MT＝A・ST＝B・H2＝C・H1＝D・D4＝1・D2＝2・D1＝3・D3＝4） */
+const BASIC = { MT: 0, D4: 45, ST: 90, D2: 135, H2: 180, D1: 225, H1: 270, D3: 315 };
+function basicPos() { const out = {}; ROLES.forEach(r => out[r] = polar(82, BASIC[r])); return out; }   // フィールド固定（MT＝A）
+const LINE_Y0 = -222, LINE_DY = 50, LINE_X = 40;
+function lineupPos() {
+  const out = {};
+  state.sol.pairs.forEach(q => q.members.forEach((r, i) => { out[r] = relToAbs(i ? LINE_X : -LINE_X, LINE_Y0 + q.row * LINE_DY, state.prob.mDir); }));
+  return out;
+}
+function spreadPos() {
+  const out = {}, rr = state.prob.glitch === 'mid' ? R_MID : R_FAR;
+  ROLES.forEach(r => out[r] = polar(rr, state.sol[r].abs));
+  return out;
+}
+function towerStandPos() {
+  const ts = Object.fromEntries(towerPositions().map(t => [t.id, t])), out = {}, groups = {};
+  ROLES.forEach(r => (groups[state.sol[r].tower] ||= []).push(r));
+  for (const id in groups) {
+    const t = ts[id], a = angleOf(t.x, t.y);
+    groups[id].forEach((r, i) => { const o = polar(groups[id].length === 2 ? (i ? 14 : -14) : 0, a + 90); out[r] = { x: t.x + o.x, y: t.y + o.y }; });
+  }
+  return out;
+}
+
+function drawArena() {
+  const svg = $('arena'), p = state.prob, phase = state.phase;
+  const wr = WR();
+  let s = `<defs><radialGradient id="floor" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1a2240"/><stop offset="100%" stop-color="#0f1530"/></radialGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  for (let i = 1; i < 12; i++) { const v = i * 50; s += `<line x1="${v}" y1="0" x2="${v}" y2="600" stroke="rgba(255,255,255,.035)"/><line x1="0" y1="${v}" x2="600" y2="${v}" stroke="rgba(255,255,255,.035)"/>`; }
+  s += `<g id="world" transform="translate(${C} ${C}) rotate(${wr})">`;
+  s += `<circle r="${R_ARENA}" fill="url(#floor)" stroke="rgba(185,197,255,.55)" stroke-width="2"/>`;
+  s += `<circle r="182" fill="none" stroke="rgba(185,197,255,.12)" stroke-dasharray="6 8"/>`;
+  s += `<circle r="91" fill="none" stroke="rgba(185,197,255,.08)" stroke-dasharray="4 8"/>`;
+  for (let a = 0; a < 360; a += 22.5) { const q = polar(R_ARENA, a); s += `<line x1="0" y1="0" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}" stroke="rgba(185,197,255,${a % 45 ? .035 : .06})"/>`; }
+  // マーカー
+  for (const k in WM_ANGLE) {
+    const q = polar(R_WM, WM_ANGLE[k]);
+    const box = isNaN(+k) ? '' : `<rect x="${q.x - 17}" y="${q.y - 17}" width="34" height="34" rx="4" fill="none" stroke="${WM_COLOR[k]}" stroke-opacity=".55" stroke-width="2" transform="${up(q.x, q.y)}"/>`;
+    s += box + `<text x="${q.x}" y="${q.y + 11}" text-anchor="middle" font-size="${isNaN(+k) ? 32 : 26}" font-weight="900" fill="${WM_COLOR[k]}" transform="${up(q.x, q.y)}">${k}</text>`;
+  }
+  if (p) {
+    // オメガM・腕（散開まで）
+    if (scene() === 'first' && ['line', 'lineAns', 'spread', 'spreadAns'].includes(phase)) {
+      const m = polar(R_ARENA + 2, p.mDir);
+      s += `<g transform="translate(${m.x} ${m.y}) rotate(${-wr})"><rect x="-17" y="-17" width="34" height="34" transform="rotate(45)" fill="#2a4fc0" stroke="#cfe0ff" stroke-width="2.5"/><text y="9" text-anchor="middle" font-size="24" font-weight="900" fill="#fff">M</text></g>`;
+      [135, 225].forEach(rel => {
+        const a = polar(250, p.mDir + rel);
+        s += `<g transform="translate(${a.x} ${a.y}) rotate(${-wr})"><rect x="-14" y="-14" width="28" height="28" rx="6" fill="#3b4462" stroke="#aeb8d7" stroke-width="2"/><text y="6" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">腕</text></g>`;
+      });
+    }
+    // 塔
+    if (scene() === 'first' && ['tower', 'towerAns', 'finished'].includes(phase)) {
+      const reveal = phase === 'finished' || phase === 'towerAns', mine = state.sol[state.me].tower;
+      towerPositions().forEach(t => {
+        const isAns = reveal && t.id === mine, isNg = reveal && state.tower && state.tower.chosen === t.id && !state.tower.ok;
+        const stroke = isAns ? '#5be37d' : isNg ? '#ff6969' : '#a78bfa';
+        s += `<g class="hit" data-tower="${t.id}" ${isAns ? 'filter="url(#glow)"' : ''}><circle class="hitRing" cx="${t.x}" cy="${t.y}" r="${TOWER_R}" fill="rgba(167,139,250,.22)" stroke="${stroke}" stroke-width="${isAns || isNg ? 5 : 3.5}"/>`;
+        (t.n === 2 ? [-10, 10] : [0]).forEach(o => { const q = polar(o, angleOf(t.x, t.y) + 90); s += `<circle cx="${t.x + q.x}" cy="${t.y + q.y}" r="8" fill="#a78bfa" pointer-events="none"/>`; });
+        s += `</g>`;
+        if (reveal) {
+          const l = polar(R_TOWER + TOWER_R + 18, angleOf(t.x, t.y));
+          s += `<text x="${l.x}" y="${l.y + 6}" text-anchor="middle" font-size="17" font-weight="900" fill="#e6dcff" stroke="#0c1020" stroke-width="4" paint-order="stroke" transform="${up(l.x, l.y)}" pointer-events="none">${towerName(t.id)}${t.n === 2 ? '（2人）' : ''}</text>`;
+        }
+      });
+    }
+  }
+  if (p && scene() === 'hw') s += drawHW(wr);
+  s += `<g transform="rotate(${-wr})"><circle r="34" fill="#0b0f1e" stroke="#cfd8ff" stroke-width="2.5" pointer-events="none"/><text y="10" text-anchor="middle" font-size="28" font-weight="900" fill="#fff" pointer-events="none">Ω</text></g>`;
+  s += `<g id="tethers"></g><g id="players"></g><g id="marks"></g></g>`;
+  svg.innerHTML = s;
+  if (p) { drawPlayers(); drawMarks(); }
+}
+function drawHW(wr) {
+  const h = state.prob.hw, ph = state.phase, reveal = ph === 'finished';
+  let s = '';
+  // ビーム（スタート位置）
+  const beamA = h.fDir + beamTurn();
+  if (!reveal) s += `<rect x="-${BEAM_HALF}" y="-${R_ARENA}" width="${BEAM_HALF * 2}" height="${R_ARENA * 2}" transform="rotate(${beamA})" fill="rgba(255,140,60,.26)" stroke="rgba(255,155,84,.6)" stroke-width="2"/>`;
+  // 女（オメガF）の範囲：女安置の回答後だけ（問題中は脚／杖の見た目だけ）
+  if (ph === 'hwFemaleAns') {
+    const L = R_ARENA;
+    const aoe = h.staff
+      ? `<rect x="-${STAFF_HALF}" y="-${L}" width="${STAFF_HALF * 2}" height="${L * 2}"/><rect x="-${L}" y="${-R_WM - STAFF_HALF}" width="${L * 2}" height="${STAFF_HALF * 2}"/>`
+      : `<rect x="${LEG_HALF}" y="-${L}" width="${L}" height="${L * 2}"/><rect x="-${L + LEG_HALF}" y="-${L}" width="${L}" height="${L * 2}"/>`;
+    s += `<clipPath id="femClip"><circle r="${R_ARENA}"/></clipPath><g transform="rotate(${h.fDir})" clip-path="url(#femClip)" fill="rgba(255,105,180,.20)" stroke="rgba(255,140,200,.75)" stroke-width="2">${aoe}</g>`;
+  }
+  // 回転方向
+  const AR = 82;
+  const arc = (a0, a1) => { const p0 = polar(AR, a0), p1 = polar(AR, a1); return `M${p0.x} ${p0.y}A${AR} ${AR} 0 0 ${h.cw ? 1 : 0} ${p1.x} ${p1.y}`; };
+  if (!reveal) [0, 90, 180, 270].forEach(o => {
+    const a0 = h.fDir + o + (h.cw ? 12 : -12), a1 = h.fDir + o + (h.cw ? 66 : -66);
+    const tip = polar(AR, a1 + (h.cw ? 6 : -6)), dir = a1 + (h.cw ? 90 : -90), t1 = polar(17, dir + 145), t2 = polar(17, dir - 145);
+    const line = `<path d="${arc(a0, a1)}" fill="none" stroke-linecap="round"/>`;
+    const head = `<path d="M${tip.x + t1.x} ${tip.y + t1.y}L${tip.x} ${tip.y}L${tip.x + t2.x} ${tip.y + t2.y}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += `<g stroke="#0c1020" stroke-width="14">${line}${head}</g><g stroke="#ff9b54" stroke-width="9">${line}${head}</g>`;
+  });
+  // オメガF・腕
+  const f = polar(R_WM, h.fDir);          // Fはマーカーの上あたり
+  s += `<g transform="translate(${f.x} ${f.y}) rotate(${-wr})"><rect x="-17" y="-17" width="34" height="34" transform="rotate(45)" fill="#b83c8f" stroke="#ffd6f0" stroke-width="2.5"/><text y="9" text-anchor="middle" font-size="24" font-weight="900" fill="#fff">F</text>
+    <text y="-28" text-anchor="middle" font-size="14" font-weight="900" fill="#ffd6f0" stroke="#0c1020" stroke-width="3.5" paint-order="stroke">${h.staff ? '杖' : '脚'}</text></g>`;
+  [135, 225].forEach(rel => {        // 腕：Xの波動砲が中央を通る位置
+    const a = polar(250, h.fDir + rel);
+    s += `<g transform="translate(${a.x} ${a.y}) rotate(${-wr})"><rect x="-14" y="-14" width="28" height="28" rx="6" fill="#3b4462" stroke="#aeb8d7" stroke-width="2"/><text y="6" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">腕</text></g>`;
+  });
+  if (reveal) {
+    const sol = state.hwSol, by = {};
+    ROLES.forEach(r => by[sol[r].slot] = sol[r]);
+    // 腕の波動砲（1・2へ）
+    (isHam() ? [[225, 'b1'], [135, 'b2']] : [[225, '2'], [135, '1']]).forEach(([rel, slot]) => {
+      const a = polar(250, h.fDir + rel), b = polar(by[slot].r, by[slot].abs);
+      s += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="rgba(255,155,84,.28)" stroke-width="34" stroke-linecap="round"/>`;
+    });
+    ['near', 'dist'].forEach(k => { const q = polar(by[k].r, by[k].abs); s += `<circle cx="${q.x}" cy="${q.y}" r="78" fill="rgba(255,140,60,.12)" stroke="rgba(255,155,84,.5)" stroke-width="2"/>`; });
+    const mine = sol[state.me].slot, chosen = state.hwFinal && state.hwFinal.chosen;
+    Object.keys(by).forEach(k => {
+      const q = polar(by[k].r, by[k].abs), isMine = k === mine, isNg = k === chosen && !state.hwFinal.ok;
+      s += `<circle cx="${q.x}" cy="${q.y}" r="24" fill="none" stroke="${isMine ? '#5be37d' : isNg ? '#ff6969' : 'rgba(255,255,255,.35)'}" stroke-width="${isMine || isNg ? 4 : 2}" stroke-dasharray="${isMine ? '0' : '5 4'}" ${isMine ? 'filter="url(#glow)"' : ''}/>`;
+      if (isHam() && k !== 'near' && k !== 'dist') return;   // 後半ハムカツのバインド・アタックは頭上のマーカーで見る
+      const l = polar(by[k].r > 200 ? by[k].r - 44 : by[k].r + 42, by[k].abs);
+      s += `<text x="${l.x}" y="${l.y + 6}" text-anchor="middle" font-size="${isHam() ? 13 : 16}" font-weight="900" fill="${isMine ? '#5be37d' : '#ffe3cf'}" stroke="#0c1020" stroke-width="4" paint-order="stroke" transform="${up(l.x, l.y)}">${hwLabel(k)}</text>`;
+    });
+  }
+  return s;
+}
+function hwCenterPos() { const out = {}; ROLES.forEach((r, i) => out[r] = polar(62, state.prob.hw.fDir + i * 45 + 22.5)); return out; }
+const BEAM_HALF = 44;                // ビームの半分の太さ
+const LEG_HALF = 36;                 // 脚：安置の直線（Fと中央を結ぶ線）の半分の幅
+const STAFF_HALF = 38;               // 杖：十字の帯の半分の幅（縦はFと中央を結ぶ線、横はFを通る線）
+/* ビームの回転角（Fを北としたローカル座標）：直線0°／女安置30°／最終散開45° */
+function beamTurn() {
+  const ph = state.phase, d = state.prob.hw.cw ? 1 : -1;
+  if (['hwFemale', 'hwFemaleAns'].includes(ph)) return 30 * d;
+  if (['hwFinal', 'finished'].includes(ph)) return 45 * d;
+  return 0;
+}
+const inBeamAt = (q, deg) => Math.abs(relToAbs(q.x, q.y, -deg).x) < BEAM_HALF;
+/* 女安置の判定（q：Fを北としたローカル座標） */
+function femaleCheck(q, me) {
+  const h = state.prob.hw, sy = me.side === 'F' ? -1 : 1;
+  if (Math.hypot(q.x, q.y) > R_ARENA + 10) return { ok: false, why: 'フィールドの外です' };
+  if (q.y * sy <= 0) return { ok: false, why: me.side === 'F' ? '腕側に来ています' : 'F側に来ています' };
+  if (inBeamAt(q, h.cw ? 30 : -30)) return { ok: false, why: 'ビームに当たっています' };
+  if (h.staff) {
+    if (Math.abs(q.x) < STAFF_HALF || (q.y > -R_WM - STAFF_HALF && q.y < -R_WM + STAFF_HALF)) return { ok: false, why: '杖の十字に当たっています' };
+  } else if (Math.abs(q.x) > LEG_HALF) return { ok: false, why: '脚の安置（Fと中央を結ぶ直線）に入っていません' };
+  return { ok: true };
+}
+/* ビームの安全側：F側の端は回る向きと逆へ、腕側の端はその反対 */
+const beamSafe = (side) => { const top = state.prob.hw.cw ? -1 : 1; return side === 'F' ? top : -top; };
+function hwStartPos() {
+  const out = {}, sol = state.hwSol, h = state.prob.hw;
+  const f = ROLES.filter(r => sol[r].side === 'F').sort((a, b) => String(sol[a].slot).localeCompare(String(sol[b].slot)));
+  const arm = ROLES.filter(r => sol[r].side === 'arm');
+  const sf = beamSafe('F'), sa = beamSafe('arm'), X = BEAM_HALF + 18;
+  f.forEach((r, i) => out[r] = relToAbs(sf * X, -(238 - i * 30), h.fDir));                 // F側：ビームの横に縦1列
+  [[X, 238], [X, 208], [X + 30, 222], [X, 178], [X + 30, 192]].slice(0, arm.length)          // 腕側：ビームの横に固まる
+    .forEach(([x, y], i) => out[arm[i]] = relToAbs(sa * x, y, h.fDir));
+  return out;
+}
+function hwFemalePos() {
+  const out = {}, sol = state.hwSol, h = state.prob.hw;
+  const f = ROLES.filter(r => sol[r].side === 'F').sort((a, b) => String(sol[a].slot).localeCompare(String(sol[b].slot)));
+  const arm = ROLES.filter(r => sol[r].side === 'arm');
+  const sf = beamSafe('F'), sa = beamSafe('arm');
+  if (h.staff) {      // 杖：十字を避けて、ビームの離れていく側で待つ（F側の3人は外周側）
+    [[sf * 58, -250], [sf * 92, -243], [sf * 126, -232]].forEach(([x, y], i) => f[i] && (out[f[i]] = relToAbs(x, y, h.fDir)));
+    [[80, 238], [80, 208], [110, 222], [80, 178], [110, 192]].forEach(([x, y], i) => arm[i] && (out[arm[i]] = relToAbs(sa * x, y, h.fDir)));
+  } else {            // 脚：すぐ付いていって、Fと中央を結ぶ直線の安置へ
+    f.forEach((r, i) => out[r] = relToAbs(0, -(150 - i * 24), h.fDir));
+    arm.forEach((r, i) => out[r] = relToAbs(0, 130 + i * 28, h.fDir));
+  }
+  return out;
+}
+function hwFinalPos() { const out = {}; ROLES.forEach(r => out[r] = polar(state.hwSol[r].r, state.hwSol[r].abs)); return out; }
+/* 整列している間だけ：左列 -1／右列 +1 */
+function lineSide(r) {
+  if (state.phase !== 'lineAns') return 0;
+  const q = state.sol.pairs.find(x => x.members.includes(r));
+  return q.members[0] === r ? -1 : 1;
+}
+function drawPlayers() {
+  const g = document.getElementById('players'); if (!g) return;
+  const wr = WR(); let s = '';
+  ROLES.forEach(r => {
+    const q = state.pos[r]; if (!q) return;
+    const pl = state.prob.players[r], me = r === state.me;
+    s += `<g transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) rotate(${-wr})" pointer-events="none">`;
+    s += `<circle r="14" fill="${ROLE_FILL[roleClass(r)]}" stroke="${me ? '#56d7ff' : 'rgba(255,255,255,.7)'}" stroke-width="${me ? 4 : 2}" ${me ? 'filter="url(#glow)"' : ''}/>`;
+    s += `<text y="4.5" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">${r}</text>`;
+    if (showPS() && !lineSide(r)) s += `<circle cy="-29" r="13" fill="rgba(7,10,20,.85)" stroke="${SHAPE_COLOR[pl.shape]}" stroke-opacity=".6" stroke-width="1.5"/>` + psShapeRaw(pl.shape, 0, -29, 1);
+    if (pl.prey && showPrey()) s += `<circle cy="-28" r="10" fill="rgba(40,8,14,.9)" stroke="#ff4d5e" stroke-width="1.5"/>` + preySvg(0, -28, 7, 2);
+    const sg = signsVisible() && signOf(r);
+    if (sg) s += signSvg(sg, -36);
+    if (scene() === 'hw') {
+      // ハロニア／ハロファーはパーティリストのデバフで見る（キャラの近くには書かない）
+    }
+    s += `</g>`;
+    // 整列中：プレステは列の外側（左列は左、右列は右）
+    const side = showPS() && lineSide(r);
+    if (side) {
+      const o = relToAbs(side * 36, 0, state.prob.mDir), bx = q.x + o.x, by = q.y + o.y;
+      s += `<g transform="translate(${bx.toFixed(1)} ${by.toFixed(1)}) rotate(${-wr})" pointer-events="none"><circle r="13" fill="rgba(7,10,20,.85)" stroke="${SHAPE_COLOR[pl.shape]}" stroke-opacity=".6" stroke-width="1.5"/>${psShapeRaw(pl.shape, 0, 0, 1)}</g>`;
+    }
+  });
+  g.innerHTML = s;
+  // 線
+  const col = '#ff9b54'; let t = '';
+  if (scene() === 'first' && state.phase !== 'countdown') SHAPES.forEach(sh => {
+    const [a, b] = ROLES.filter(r => state.prob.players[r].shape === sh);
+    if (!state.pos[a] || !state.pos[b]) return;
+    t += `<line x1="${state.pos[a].x}" y1="${state.pos[a].y}" x2="${state.pos[b].x}" y2="${state.pos[b].y}" stroke="${col}" stroke-width="2.5" opacity=".55" ${state.prob.glitch === 'far' ? 'stroke-dasharray="10 7"' : ''}/>`;
+  });
+  document.getElementById('tethers').innerHTML = t;
+}
+function drawMarks() {
+  const g = document.getElementById('marks'); if (!g) return;
+  let s = '';
+  const x = (pt, col) => `<g stroke="${col}" stroke-width="6" stroke-linecap="round"><line x1="${pt.x - 13}" y1="${pt.y - 13}" x2="${pt.x + 13}" y2="${pt.y + 13}"/><line x1="${pt.x + 13}" y1="${pt.y - 13}" x2="${pt.x - 13}" y2="${pt.y + 13}"/></g>`;
+  const ph = state.phase, p = state.prob;
+  const good = '#5be37d';
+  if (ph === 'line') {   // 整列の選択肢：Mの前の4列をうっすら
+    s += `<g transform="rotate(${p.mDir})">` + [0, 1, 2, 3].map(i => `<rect x="${-LINE_X - 70}" y="${LINE_Y0 + i * LINE_DY - 22}" width="${LINE_X * 2 + 140}" height="44" rx="12" fill="rgba(255,255,255,.035)" stroke="rgba(207,216,255,.38)" stroke-width="2" stroke-dasharray="6 6"/>`).join('') + `</g>`;
+  }
+  if (ph === 'lineAns' && state.line) {
+    const row = SHAPES.indexOf(p.players[state.me].shape);
+    s += `<g transform="rotate(${p.mDir})"><rect x="${-LINE_X - 70}" y="${LINE_Y0 + row * LINE_DY - 24}" width="${LINE_X * 2 + 140}" height="48" rx="12" fill="rgba(91,227,125,.10)" stroke="${good}" stroke-width="3" stroke-dasharray="7 5"/></g>`;
+    if (!state.line.ok && state.line.click) s += x(state.line.click, '#ff6969');
+  }
+  if (ph === 'spreadAns' && state.spread) {   // 塔の回答中は散開の〇×を出さない
+    const c = polar(p.glitch === 'mid' ? R_MID : R_FAR, state.sol[state.me].abs);
+    s += `<circle cx="${c.x}" cy="${c.y}" r="26" fill="none" stroke="${good}" stroke-width="3" stroke-dasharray="6 5"/>`;
+    if (!state.spread.ok && state.spread.click) s += x(state.spread.click, '#ff6969');
+  }
+  if (ph === 'towerAns' && state.tower && !state.tower.ok && state.tower.click) s += x(state.tower.click, '#ff6969');
+  if (ph === 'hwStartAns' && state.hwStart) {
+    const mySide = state.hwSol[state.me].side, sx = beamSafe(mySide), sy = mySide === 'F' ? -1 : 1;
+    const x0 = sx * BEAM_HALF, x1 = sx * R_ARENA, y1 = sy * R_ARENA;
+    s += `<clipPath id="hwClip"><circle r="${R_ARENA}"/></clipPath><g transform="rotate(${p.hw.fDir})" clip-path="url(#hwClip)"><path d="M${x0} 0L${x1} 0L${x1} ${y1}L${x0} ${y1}Z" fill="rgba(91,227,125,.12)" stroke="${good}" stroke-width="3" stroke-dasharray="7 5"/></g>`;
+    if (!state.hwStart.ok && state.hwStart.click) s += x(state.hwStart.click, '#ff6969');
+  }
+  if (ph === 'hwFemaleAns' && state.hwFemale) {
+    const q = hwFemalePos()[state.me];
+    s += `<circle cx="${q.x}" cy="${q.y}" r="26" fill="none" stroke="${good}" stroke-width="3" stroke-dasharray="6 5"/>`;
+    if (!state.hwFemale.ok && state.hwFemale.click) s += x(state.hwFemale.click, '#ff6969');
+  }
+  if (ph === 'finished' && state.hwFinal && !state.hwFinal.ok && state.hwFinal.click) s += x(state.hwFinal.click, '#ff6969');
+  g.innerHTML = `<g pointer-events="none">${s}</g>`;
+}
+let animId = 0;
+function moveTo(targets, dur) {
+  cancelAnimationFrame(animId);
+  const from = { ...state.pos }, t0 = performance.now();
+  const step = t => {
+    const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    ROLES.forEach(r => { const a = from[r] || targets[r], b = targets[r]; state.pos[r] = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e }; });
+    drawPlayers();
+    if (k < 1) animId = requestAnimationFrame(step);
+  };
+  animId = requestAnimationFrame(step);
+}
+
+/* ============================================================
+ * マクロ（りりど式 押すだけ）
+ * ============================================================ */
+function echoRows(key) {
+  const rows = ECHO_ROWS[key].map(r => r.slice());
+  return macroOf() === 'few' ? rows.reverse().map(r => r.reverse()) : rows;
+}
+function echoCol(key, mine) {
+  return echoRows(key).map(row => {
+    const span = row.find(c => c.endsWith('*'));
+    if (span) {   // 3/4 の2人塔は中央にまたがって表示
+      const id = span.slice(0, -1);
+      return `<div class="echoRow"><span></span><span class="tw span2${id === mine ? ' mine' : ''}">${TOWER_LABEL[id]}</span><span></span></div>`;
+    }
+    return '<div class="echoRow">' + row.map(c => c ? `<span class="tw${c === mine ? ' mine' : ''}">${TOWER_LABEL[c]}</span>` : '<span></span>').join('') + '</div>';
+  });
+}
+function echoHtml(wm) {
+  const cell = (c, mine) => {
+    if (!c) return '<span></span>';
+    const span = c.endsWith('*'), id = span ? c.slice(0, -1) : c;
+    return `<span${span ? ' class="span2"' : ''}>${id === mine ? '×' : '○'}</span>`;
+  };
+  const midMine = TOWER_MAP.mid[wm], farMine = TOWER_MAP.far[wm];
+  const mid = echoRows('mid'), far = echoRows('far');
+  const row = (m, f, barCls = '') => {
+    const side = (r, mine) => {
+      const sp = r.find(c => c.endsWith('*'));
+      return sp ? '<span></span>' + cell(sp, mine) + '<span></span>' : r.map(c => cell(c, mine)).join('');
+    };
+    return `<div class="echoLine">${side(m, midMine)}<span class="bar ${barCls}">|</span>${side(f, farMine)}</div>`;
+  };
+  let h = `<div>${wm.repeat(5)}--------------------------------</div>`;
+  h += `<div class="echoLine"><span class="ttl">ミドル</span><span class="bar">|</span><span class="ttl">ファー</span></div>`;
+  for (let i = 0; i < 4; i++) {
+    const empty = mid[i].every(c => !c) && far[i].every(c => !c);
+    h += row(mid[i], far[i], empty ? 'mid' : '');
+  }
+  return `<div class="echo">${h}</div>`;
+}
+function echoSys(t) { /* 進行ログは解説欄に出すので、チャット欄はマクロ専用 */ }
+function pressMacro(k) {
+  if (state.phase === 'spreadAns' || state.phase === 'tower') state.pressed.push(k);
+  const b = $('echoBox'); b.insertAdjacentHTML('beforeend', echoHtml(k)); b.scrollTop = b.scrollHeight;
+  const btn = document.querySelector(`#hotbar [data-k="${k}"]`);
+  btn.classList.add('pressed'); setTimeout(() => btn.classList.remove('pressed'), 160);
+}
+function renderHotbar() {
+  document.querySelectorAll('#hotbar button').forEach(b => b.disabled = false);
+}
+
+/* ============================================================
+ * 進行
+ * ============================================================ */
+let rafTimer = 0, stepStart = 0;
+function startTimer() {
+  cancelAnimationFrame(rafTimer);
+  const lim = state.limit * 1000;
+  const loop = () => {
+    if (!['line', 'spread', 'tower', 'hwStart', 'hwFemale', 'hwFinal'].includes(state.phase)) return;
+    const el = now() - stepStart;
+    $('timerFill').style.transform = `scaleX(${lim ? Math.max(0, 1 - el / lim) : 1})`;
+    if (lim && el >= lim && !state.paused) { timeout(); return; }
+    rafTimer = requestAnimationFrame(loop);
+  };
+  loop();
+}
+function timeout() {
+  if (state.phase === 'line') onLine(null);
+  else if (state.phase === 'spread') onSpread(null);
+  else if (state.phase === 'tower') onTower(null);
+  else if (state.phase === 'hwStart') onHwStart(null);
+  else if (state.phase === 'hwFemale') onHwFemale(null);
+  else if (state.phase === 'hwFinal') onHwFinal(null);
+}
+function setMe(r) {
+  state.me = r; $('roleSelect').value = r; saveSettings();
+  if (!['idle', 'finished'].includes(state.phase)) resetToIdle();
+  renderAll();
+}
+function resetToIdle() {
+  cancelPending(); cancelAnimationFrame(rafTimer); hideFlash();
+  if (state.paused) { pausedTotal += performance.now() - pauseStart; state.paused = false; }
+  Object.assign(state, { phase: 'idle', prob: null, sol: null, hwSol: null, pos: {}, line: null, spread: null, tower: null, hwStart: null, hwFemale: null, hwFinal: null, pressed: [] });
+  $('overlay').classList.remove('hidden');
+  $('startBtn').classList.remove('hidden');
+  $('finishBtns').classList.add('hidden');
+  $('countdown').classList.add('hidden');
+  $('timerFill').style.transform = 'scaleX(1)';
+  $('question').textContent = '';
+  $('feedback').textContent = idleText();
+}
+function idleText() {
+  return {
+    full: 'スタートを押すと前半（整列 → 散開 → マクロ → 塔）、続けて後半（ハロワの開始位置 → 最終位置）を通しで練習します。',
+    tower: 'スタートを押すと、全員が正しい散開位置に立った状態から始まります。マクロを押す（りりどのとき）→ 入る塔をクリックで答えてください。',
+    first: 'スタートを押すと、中央で基本散開した全員にプレステが付きます。Mの前の自分の列をクリック → 波動砲マーカーを見て散開位置をクリック → マクロを押す → 入る塔をクリックで答えてください。',
+    second: 'スタートを押すと、ハロニア・ハロファーとデュナミスの有無が出ます。開始位置（F側／腕側）→ ビーム終了後の最終位置をクリックで答えてください。'
+  }[state.mode];
+}
+/* マクロ欄の置き場所：PCはマップの右、スマホはマップの下 */
+const wideMQ = window.matchMedia('(min-width:1180px)');
+const narrowMQ = window.matchMedia('(max-width:620px)');
+function placeMacro() {
+  const row = $('macroRow');
+  if (wideMQ.matches) $('macroCol').appendChild(row);          // PC：マップの右
+  else if (narrowMQ.matches) $('macroWide').appendChild(row);  // スマホ：パーティとマップの下に横幅いっぱい
+  else $('feedback').before(row);                              // その間：マップの下
+}
+wideMQ.addEventListener('change', placeMacro);
+narrowMQ.addEventListener('change', placeMacro);
+placeMacro();
+/* ミドル／ファーをフィールド中央にも（整列が終わるまで） */
+function renderCenterDebuff() {
+  const box = $('centerDebuffBox'), p = state.prob;
+  const on = state.centerDebuff && p && state.mode !== 'second' && ['countdown', 'line'].includes(state.phase);
+  box.classList.toggle('hidden', !on);
+  if (on) box.innerHTML = glitchIconSvg(p.glitch === 'mid' ? 'mid' : 'remote');
+}
+function renderAll() { renderCenterDebuff(); renderParty(); renderPips(); renderMeta(); renderScore(); renderHotbar(); drawArena(); updateNav(); }
+
+/* mode: new / same / prev */
+function start(mode = 'new') {
+  cancelPending(); cancelAnimationFrame(rafTimer); hideFlash();
+  if (state.paused) { pausedTotal += performance.now() - pauseStart; state.paused = false; }
+  if (mode === 'new' || state.histIdx < 0) { state.history.push(genProblem()); state.histIdx = state.history.length - 1; }
+  else if (mode === 'prev') state.histIdx = Math.max(0, state.histIdx - 1);
+  state.prob = state.history[state.histIdx];
+  state.sol = solve(state.prob);
+  state.hwSol = solveHW(state.prob);
+  Object.assign(state, { line: null, spread: null, tower: null, hwStart: null, hwFemale: null, hwFinal: null, pressed: [] });
+  state.pos = state.mode === 'second' ? towerStandPos() : state.mode === 'tower' ? spreadPos() : basicPos();
+  $('startBtn').classList.add('hidden');
+  $('finishBtns').classList.add('hidden');
+  $('overlay').classList.remove('hidden');
+  $('question').textContent = '';
+  $('feedback').innerHTML = state.mode === 'second' ? hwIntro() : `あなた（${state.me}）は <span class="em">${SHAPE_LABEL[state.prob.players[state.me].shape]}</span>${state.prob.players[state.me].prey ? '・波動砲マーカーあり' : '・マーカーなし'}。全員${state.prob.glitch === 'mid' ? 'ミドル' : 'ファー'}。`;
+  $('echoBox').innerHTML = '';
+  echoSys(`――― 問題 ${state.histIdx + 1}（自分：${state.me}）―――`);
+  state.phase = 'countdown';
+  renderAll();
+  countdown(3);
+}
+function countdown(n) {
+  const el = $('countdown');
+  state.cdN = n;
+  el.classList.remove('hidden'); el.textContent = n;
+  if (n === 0) { el.classList.add('hidden'); firstStep(); return; }
+  schedule(() => countdown(n - 1), 700);
+}
+function firstStep() {
+  if (state.mode === 'second') askHwStart();
+  else if (state.mode === 'tower') { $('overlay').classList.add('hidden'); jumpTo('macro'); }
+  else askLine();
+}
+function askLine() {
+  $('overlay').classList.add('hidden');
+  state.phase = 'line';
+  $('question').textContent = 'オメガMの前の、自分のプレステの列をクリック（左右どちらでもOK）';
+  stepStart = now();
+  renderAll(); startTimer();
+}
+function answered(ok, to, html, nextFn) {
+  cancelAnimationFrame(rafTimer);
+  flash(ok, to);
+  $('feedback').innerHTML = html;
+  state.afterAnswer = nextFn;
+  renderAll();
+  // 正解でも不正解でも次のギミックへ進む（不正解は正解を長めに見せる）
+  schedule(goAfter, ok ? 1300 : 2600);
+  if (!ok) setTimeout(() => { if (!state.paused) hideFlash(); }, 900);
+}
+function goAfter() { cancelPending(); hideFlash(); const f = state.afterAnswer; state.afterAnswer = null; if (f) f(); }
+const mark = ok => ok ? '<span class="ok">〇</span>' : '<span class="ng">×</span>';
+function onLine(click) {
+  const t = now() - stepStart, want = SHAPES.indexOf(state.prob.players[state.me].shape);
+  let row = null;
+  if (click) {
+    const q = relToAbs(click.x, click.y, -state.prob.mDir);       // Mを上にした座標へ
+    const rr = Math.round((q.y - LINE_Y0) / LINE_DY);
+    if (rr >= 0 && rr <= 3 && Math.abs(q.x) <= LINE_X + 70 && Math.abs(q.y - (LINE_Y0 + rr * LINE_DY)) <= LINE_DY / 2) row = rr;
+  }
+  const ok = row === want;
+  state.line = { t, ok, row, click, timeout: !click };
+  echoSys(`整列 ${ok ? '〇' : '×'}（${fmt(t)}）`);
+  state.phase = 'lineAns';
+  $('question').textContent = ok ? '整列 〇' : '整列 ×　正解を確認して散開へ';
+  moveTo(lineupPos(), 600);
+  answered(ok, !click, `整列：${mark(ok)} ${!click ? '時間切れ　' : ''}あなたは <span class="em">${SHAPE_LABEL[SHAPES[want]]}</span> → Mから <span class="em">${want + 1}列目</span>（○×△□の順）。${!ok && click ? (row === null ? 'クリックした場所は列の外です。' : `${SHAPE_LABEL[SHAPES[row]]}の列をクリックしています。`) : ''}<br>次は全員に波動砲マーカー（赤）が付きます。`, askSpread);
+}
+function askSpread() {
+  $('overlay').classList.add('hidden');
+  state.phase = 'spread';
+  $('question').textContent = '自分の散開位置をクリック';
+  stepStart = now();
+  renderAll(); startTimer();
+}
+function onSpread(click) {
+  const me = state.sol[state.me], t = now() - stepStart;
+  let ok = false, dirOK = false, distOK = false;
+  if (click) {
+    const r = Math.hypot(click.x, click.y), a = angleOf(click.x, click.y);
+    dirOK = angDiff(a, me.abs) <= 22.5;
+    distOK = state.prob.glitch === 'mid' ? (r >= 95 && r <= 215) : (r > 215 && r <= 300);
+    ok = dirOK && distOK;
+  }
+  state.spread = { t, ok, dirOK, distOK, click, timeout: !click };
+  echoSys(`散開 ${ok ? '〇' : '×'}（${fmt(t)}）`);
+  state.phase = 'spreadAns';
+  $('question').textContent = ok ? '散開 〇　立った位置のマーカーのマクロを押す' : '散開 ×　正解の位置のマクロを押して塔へ';
+  moveTo(spreadPos(), 550);
+  const miss = !click ? '時間切れ' : [!dirOK && '方向', !distOK && '距離'].filter(Boolean).join('・') + 'がずれています';
+  answered(ok, !click, `散開：${mark(ok)} ${ok ? '' : miss}<br>${me.why} → Mから見て<span class="em">${DIR_NAME[me.rel]}</span>・${state.prob.glitch === 'mid' ? 'ミドル（マーカー付近）' : 'ファー（外周）'}／マーカー <b style="color:${WM_COLOR[me.wm]}">${me.wm}</b><br>この位置のマーカーのマクロを押して、入る塔を確認。`, showTowers);
+  schedule(goAfter, ok ? 1700 : 2800);
+}
+function showTowers() {
+  state.phase = 'tower';
+  $('question').textContent = '';
+  stepStart = now();
+  renderAll(); startTimer();
+}
+function onTower(towerId) {
+  const t = now() - stepStart;
+  const want = state.sol[state.me].tower, wm = state.sol[state.me].wm, last = state.pressed[state.pressed.length - 1];
+  const macro = !state.pressed.length ? 'none' : last === wm ? (state.pressed.length > 1 ? 'retry' : 'ok') : 'wrong';
+  state.tower = { t, chosen: towerId, ok: towerId === want, macro, timeout: !towerId, click: state.lastClick };
+  if (state.mode === 'full') {
+    echoSys(`塔 ${state.tower.ok ? '〇' : '×'}（${fmt(t)}）`);
+    state.phase = 'towerAns';
+    $('question').textContent = state.tower.ok ? '塔 〇　後半へ' : '塔 ×　正解を確認して後半へ';
+    moveTo(towerStandPos(), 650);
+    answered(state.tower.ok, !towerId, explainFirst() + '<br>' + hwIntro(), askHwStart);
+    schedule(goAfter, state.tower.ok ? 2000 : 3000);
+  } else finish();
+}
+function hwIntro() {
+  const h = state.prob.hw, me = state.me;
+  const mine = h.near === me ? 'ハロワ：ニア' : h.dist === me ? 'ハロワ：ディスタンス' : 'ハロワなし';
+  return `後半：あなた（${me}）は <span class="em">${mine}</span>・<span class="em">${h.noDyn.includes(me) ? 'デルタでデュナミスなし' : 'デュナミスあり'}</span>。ニアは ${h.near}、ディスタンスは ${h.dist}、デュナミスなしは ${h.noDyn.join('・')}。${(() => { const sg = signOf(me); if (isHam()) return sg ? `<br>頭上のマーカー：<span class="em">${sg.type === 'bind' ? 'バインド' : 'アタック'}${sg.n}</span>` : '<br>頭上のマーカー：なし'; return sg ? `<br>頭上のマーカー：<span class="em">アタック${sg.n}</span>（後半の優先度 ${sg.n}番）` : (state.hwSol[me].slot === '6' ? '<br>頭上のマーカー：なし（後半の優先度 6番）' : ''); })()}`;
+}
+function askHwStart() {
+  state.phase = 'hwStart';
+  $('question').textContent = '開始位置をクリック（F側／腕側）';
+  echoSys(`後半：${state.prob.hw.cw ? '時計回り' : '反時計回り'}・Fは${state.prob.hw.staff ? '杖' : '脚'}`);
+  stepStart = now();
+  renderAll(); startTimer();
+  moveTo(towerStandPos(), 450);   // 塔の正解の位置のまま
+}
+function onHwStart(click) {
+  const me = state.hwSol[state.me], t = now() - stepStart;
+  let side = null, safe = false;
+  if (click) {
+    const q = relToAbs(click.x, click.y, -state.prob.hw.fDir);     // Fを上にした座標
+    side = q.y < 0 ? 'F' : 'arm';
+    safe = q.x * beamSafe(me.side) > BEAM_HALF;
+  }
+  state.hwStart = { t, ok: side === me.side && safe, side, safe, click, timeout: !click };
+  echoSys(`直線 ${state.hwStart.ok ? '〇' : '×'}（${fmt(t)}）`);
+  state.phase = 'hwStartAns';
+  $('question').textContent = state.hwStart.ok ? '直線 〇' : '直線 ×　正解を確認して女安置へ';
+  moveTo(hwStartPos(), 550);
+  const safeTxt = `。ビームは${state.prob.hw.cw ? '時計回り' : '反時計回り'}なので、ビームが離れていく側（回ってこない側）のすぐ横に立つ`;
+  const hamWhy = () => me.slot === 'near' || me.slot === 'dist' ? `${me.slot === 'near' ? 'ハロニア' : 'ハロファー'}持ちは腕側からスタート` : `あなたは <span class="em">${hwLabel(me.slot)}</span> → ${me.side === 'F' ? 'バインド1〜3はF側（腕の無い側）' : 'アタック1〜3は腕側'}からスタート`;
+  const why = isHam() ? hamWhy() : me.slot === 'near' || me.slot === 'dist' ? `${me.slot === 'near' ? 'ハロニア' : 'ハロファー'}持ちは腕側からスタート` : `あなたは <span class="em">${me.slot}番</span>（${state.hwSol._order.join(' → ')}）→ ${me.side === 'F' ? '1・2・3番はF側（腕の無い側）' : '4・5・6番は腕側'}からスタート`;
+  const miss = !click ? '時間切れ' : state.hwStart.ok ? '' : side !== me.side ? (me.side === 'F' ? '腕側に立っています' : 'F側に立っています') : 'ビームの回ってくる側に立っています';
+  answered(state.hwStart.ok, !click, `直線：${mark(state.hwStart.ok)} ${miss}<br>${why}${safeTxt}。`, askHwFemale);
+  schedule(goAfter, state.hwStart.ok ? 1600 : 2600);
+}
+function askHwFemale() {
+  state.phase = 'hwFemale';
+  $('question').textContent = `女安置をクリック（Fは${state.prob.hw.staff ? '杖' : '脚'}）`;
+  stepStart = now();
+  renderAll(); startTimer();
+}
+function onHwFemale(click) {
+  const me = state.hwSol[state.me], t = now() - stepStart, h = state.prob.hw;
+  let res = { ok: false, why: '時間切れ' };
+  if (click) res = femaleCheck(relToAbs(click.x, click.y, -h.fDir), me);
+  state.hwFemale = { t, ok: res.ok, why: res.why, click, timeout: !click };
+  state.phase = 'hwFemaleAns';
+  $('question').textContent = res.ok ? '女安置 〇' : '女安置 ×　正解を確認して最終散開へ';
+  moveTo(hwFemalePos(), 550);
+  const how = h.staff ? 'Fが<span class="em">杖</span>：Fからの十字（Fと中央を結ぶ線と、Fを通る横の線）を一瞬待って避けてから、ビームに付いていく' : 'Fが<span class="em">脚</span>：すぐビームに付いていき、脚の安置（Fと中央を結ぶ直線）に入る';
+  answered(res.ok, !click, `女安置：${mark(res.ok)} ${res.ok ? '' : res.why}<br>${how}。`, askHwFinal);
+  schedule(goAfter, res.ok ? 1600 : 2600);
+}
+function askHwFinal() {
+  state.phase = 'hwFinal';
+  $('question').textContent = '最終散開の位置をクリック';
+  stepStart = now();
+  renderAll(); startTimer();
+}
+function onHwFinal(click) {
+  const me = state.hwSol[state.me], t = now() - stepStart;
+  let chosen = null;
+  if (click) {
+    let bd = 1e9;
+    ROLES.forEach(r => { const s = state.hwSol[r], q = polar(s.r, s.abs), d = Math.hypot(q.x - click.x, q.y - click.y); if (d < bd) { bd = d; chosen = s.slot; } });
+    if (bd > 75) chosen = 'none';
+  }
+  state.hwFinal = { t, ok: chosen === me.slot, chosen, click, timeout: !click };
+  finish();
+}
+function finish() {
+  cancelAnimationFrame(rafTimer); cancelPending();
+  state.afterAnswer = null;
+  state.phase = 'finished';
+  const steps = MODE_STEPS[state.mode].filter(k => k !== 'macro' && stepDone(k));
+  const ok = steps.length > 0 && steps.every(k => stepResult(k));
+  const last = endsAtTower() ? state.tower : state.hwFinal;
+  const timeoutLast = !!(last && last.timeout);
+  state.total++; if (ok) { state.correct++; state.streak++; } else state.streak = 0;
+  renderAll();
+  moveTo(endsAtTower() ? towerStandPos() : hwFinalPos(), 650);
+  $('question').textContent = ok ? '' : '正解を確認';
+  $('feedback').innerHTML = `<span class="result">${ok ? '〇 正解' : '× 不正解'}</span><br>` + [state.mode !== 'second' && (state.line || state.spread || state.tower) && explainFirst(), !endsAtTower() && (state.hwStart || state.hwFinal) && explainSecond()].filter(Boolean).join('<br>');
+  $('overlay').classList.add('hidden');
+  $('finishBtns').classList.add('hidden');
+  const REVIEW = 2000;            // 正誤を消したあと、フィールドだけを見る時間
+  flash(ok, timeoutLast);
+  schedule(() => {
+    hideFlash();                  // 正誤を消してフィールドを全部見せる
+    schedule(() => {
+      $('overlay').classList.remove('hidden');
+      if (state.continuous) countdownNext(3);
+      else $('finishBtns').classList.remove('hidden');
+    }, REVIEW);
+  }, state.continuous ? 1400 : 900);
+}
+/* 好きなステップから（今の問題のまま。まだ問題がなければ新しく作る） */
+function jumpTo(step) {
+  cancelPending(); cancelAnimationFrame(rafTimer); hideFlash();
+  if (state.paused) { pausedTotal += performance.now() - pauseStart; state.paused = false; }
+  if (!state.prob) {
+    state.history.push(genProblem()); state.histIdx = state.history.length - 1;
+    state.prob = state.history[state.histIdx];
+    state.sol = solve(state.prob); state.hwSol = solveHW(state.prob);
+    $('echoBox').innerHTML = '';
+  }
+  const order = MODE_STEPS[state.mode], idx = order.indexOf(step);
+  // そのステップ以降の回答は消す
+  const clear = { line: ['line'], spread: ['spread'], macro: ['tower'], tower: ['tower'], hwStart: ['hwStart'], hwFemale: ['hwFemale'], hwFinal: ['hwFinal'] };
+  order.slice(idx).forEach(k => clear[k].forEach(f => state[f] = null));
+  if (idx <= order.indexOf('macro')) state.pressed = [];
+  state.afterAnswer = null;
+  ['overlay', 'countdown', 'finishBtns'].forEach(id => $(id).classList.add('hidden'));
+  $('startBtn').classList.add('hidden');
+  echoSys(`▶ ${STEP_LABEL[step]}から`);
+  if (step === 'line') { state.pos = basicPos(); askLine(); }
+  else if (step === 'spread') { state.pos = lineupPos(); askSpread(); }
+  else if (step === 'macro') {
+    state.pos = spreadPos();
+    state.phase = 'spreadAns';
+    $('question').textContent = '立った位置のマーカーのマクロを押す';
+    $('feedback').innerHTML = `あなた（${state.me}）の散開位置はマーカー <b style="color:${WM_COLOR[state.sol[state.me].wm]}">${state.sol[state.me].wm}</b>。マクロを押してください。`;
+    state.afterAnswer = showTowers;
+    renderAll();
+    schedule(goAfter, 2500);
+  }
+  else if (step === 'tower') { state.pos = spreadPos(); showTowers(); }
+  else if (step === 'hwStart') { state.pos = towerStandPos(); if (!state.hwStart && !state.hwFinal) $('feedback').innerHTML = hwIntro(); askHwStart(); }
+  else if (step === 'hwFemale') { state.pos = hwStartPos(); $('feedback').innerHTML = hwIntro(); askHwFemale(); }
+  else if (step === 'hwFinal') { state.pos = hwFemalePos(); $('feedback').innerHTML = hwIntro(); askHwFinal(); }
+}
+$('pips').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) jumpTo(b.dataset.step); });
+function countdownNext(n) {
+  const el = $('countdown');
+  el.classList.remove('hidden'); el.textContent = n;
+  if (n === 0) { el.classList.add('hidden'); start('new'); return; }
+  schedule(() => countdownNext(n - 1), 700);
+}
+const SKIP = '<span style="color:var(--muted)">スキップ</span>';
+function explainFirst() {
+  const me = state.sol[state.me], p = state.prob;
+  const two = TOWER_DEF[p.glitch].find(t => t.id === me.tower).n === 2;
+  const sp = state.spread, tw = state.tower, ln = state.line;
+  const myShape = p.players[state.me].shape;
+  const lineTxt = !ln ? SKIP : `${ln.ok ? '<span class="ok">〇</span>' : `<span class="ng">×</span> ${ln.timeout ? '時間切れ' : ln.row === null ? '列の外' : SHAPE_LABEL[SHAPES[ln.row]] + 'の列'}`}（${fmt(ln.t)}）`;
+  const spTxt = !sp ? SKIP : sp.ok ? `<span class="ok">〇</span>（${fmt(sp.t)}）` : `<span class="ng">×</span> ${sp.timeout ? '時間切れ' : [!sp.dirOK && '方向', !sp.distOK && '距離'].filter(Boolean).join('・') + 'がずれています'}（${fmt(sp.t)}）`;
+  const mac = state.towerMethod === 'nopress' ? '<span style="color:var(--muted)">押さない式なので使わない</span>' : !tw ? SKIP : { ok: '<span class="ok">〇</span> 正しいマーカー', retry: '<span class="em">押し直しで正解</span>', wrong: `<span class="ng">×</span> 別のマーカー（最後に押したのは ${state.pressed[state.pressed.length - 1]}）`, none: '<span class="em">押していない</span>' }[tw.macro];
+  const twTxt = !tw ? SKIP : `${tw.ok ? '<span class="ok">〇</span>' : `<span class="ng">×</span> ${tw.timeout ? '時間切れ' : '選んだ塔 ' + towerName(tw.chosen)}`}（${fmt(tw.t)}）`;
+  return `<b>【前半】</b>整列：${lineTxt}　正解 <span class="em">${SHAPE_LABEL[myShape]}の列</span>（Mから${SHAPES.indexOf(myShape) + 1}列目）<br>
+    ${me.why} → Mから見て<span class="em">${DIR_NAME[me.rel]}</span>・${p.glitch === 'mid' ? 'ミドル（マーカー付近）' : 'ファー（外周）'}／マーカー <b style="color:${WM_COLOR[me.wm]}">${me.wm}</b><br>
+    散開：${spTxt}<br>
+    マクロ：${mac}<br>
+    塔：${twTxt}　正解 <span class="em">${towerName(me.tower)}</span>${two ? '（2人塔）' : ''}<br>
+    <span style="color:var(--muted)">塔の向き：塔4つの側が${p.flip ? 'Mの反対側' : 'M側'}／マクロ：塔の${macroOf() === 'many' ? '多い' : '少ない'}ほうを北</span>`;
+}
+function explainSecond() {
+  const h = state.prob.hw, me = state.hwSol[state.me], st = state.hwStart, fi = state.hwFinal;
+  let why;
+  if (me.slot === 'near') why = 'ニアを持っているので優先度からは除外 → ニアの位置';
+  else if (me.slot === 'dist') why = 'ディスタンスを持っているので優先度からは除外 → ディスタンスの位置';
+  else if (isHam()) why = me.slot[0] === 'b' ? `ハロワなし・デュナミスありの人をパーティの上から数えて <span class="em">${hwLabel(me.slot)}</span>（${state.hwSol._binds.join(' → ')}）` : `ハロワなし・バインドの付いていない人を上から数えて <span class="em">${hwLabel(me.slot)}</span>（${state.hwSol._attacks.join(' → ')}）`;
+  else why = `ニア・ディスタンス持ちを除いた優先度で <span class="em">${me.slot}番</span>（${state.hwSol._order.join(' → ')}）${h.noDyn.includes(state.me) ? '。デュナミスなしなので最下位側' : ''}`;
+  const chosenTxt = !fi ? '' : fi.timeout ? '時間切れ' : fi.chosen === 'none' ? 'どの位置からも離れています' : '選んだ位置 ' + hwLabel(fi.chosen);
+  const fe = state.hwFemale;
+  const feTxt = !fe ? SKIP : `${fe.ok ? '<span class="ok">〇</span>' : `<span class="ng">×</span> ${fe.why || ''}`}（${fmt(fe.t)}）`;
+  const stTxt = !st ? SKIP : `${st.ok ? '<span class="ok">〇</span>' : `<span class="ng">×</span> ${st.timeout ? '時間切れ' : ''}`}（${fmt(st.t)}）`;
+  const fiTxt = !fi ? SKIP : `${fi.ok ? '<span class="ok">〇</span>' : `<span class="ng">×</span> ${chosenTxt}`}（${fmt(fi.t)}）`;
+  return `<b>【後半】</b>${why}<br>
+    直線：${stTxt}　正解 <span class="em">${me.side === 'F' ? 'F側（腕の無い側）' : '腕側'}</span>・ビームの離れていく側<br>
+    女安置：${feTxt}　${h.staff ? '杖：十字を避けて待つ' : '脚：Fと中央を結ぶ直線へ'}<br>
+    最終散開：${fiTxt}　正解 <span class="em">${hwLabel(me.slot)}</span>：${hwDesc(me.slot, h.cw)}<br>
+    <span style="color:var(--muted)">ビーム：${h.cw ? '時計回り' : '反時計回り（ニアの3人組が東西反転）'}・Fは${h.staff ? '杖（十字を一瞬待って避けてから付いていく）' : '脚（すぐ付いていって脚の安置へ）'}</span>`;
+}
+
+let flashTimer = 0;
+function flash(ok, to) {
+  const el = $('flash');
+  el.className = 'flash show ' + (ok ? 'ok' : 'ng');
+  el.firstElementChild.textContent = ok ? '〇 正解' : (to ? '× 時間切れ' : '× 不正解');
+}
+function hideFlash() { $('flash').className = 'flash'; }
+
+function setPaused(on) {
+  if (on === state.paused) return;
+  if (on) {
+    if (state.phase === 'idle') return;          // 回答表示中・最後の結果表示中もいつでも止められる
+    state.paused = true; pauseStart = performance.now();
+    if (pending) clearTimeout(pending.h);
+  } else {
+    pausedTotal += performance.now() - pauseStart; state.paused = false;
+    armPending();
+    if (['line', 'spread', 'tower', 'hwStart', 'hwFemale', 'hwFinal'].includes(state.phase)) startTimer();
+  }
+  renderHotbar(); updateNav();
+}
+function updateNav() {
+  const active = state.phase !== 'idle';
+  const pb = $('pauseBtn');
+  pb.disabled = !active && !state.paused;
+  pb.textContent = state.paused ? '再開' : '一時停止';
+  pb.classList.toggle('paused', state.paused);
+  $('pausedBadge').classList.toggle('hidden', !state.paused);
+  $('restartBtn').disabled = state.histIdx < 0;
+  $('prevBtn').disabled = state.histIdx <= 0;
+  $('nextBtn').disabled = !['finished', 'countdown', 'lineAns', 'spreadAns', 'towerAns', 'hwStartAns', 'hwFemaleAns'].includes(state.phase) || state.paused;
+}
+function next() {
+  if (state.paused) return;
+  if (state.phase === 'countdown') { cancelPending(); $('countdown').classList.add('hidden'); firstStep(); }
+  else if (['lineAns', 'spreadAns', 'towerAns', 'hwStartAns', 'hwFemaleAns'].includes(state.phase)) goAfter();
+  else if (state.phase === 'finished') start('new');
+}
+
+/* ============================================================
+ * イベント
+ * ============================================================ */
+$('arena').addEventListener('click', e => {
+  if (state.paused) return;
+  const world = document.getElementById('world'); if (!world) return;
+  const pt = $('arena').createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const lp = pt.matrixTransform(world.getScreenCTM().inverse());
+  if (state.phase === 'line') onLine({ x: lp.x, y: lp.y });
+  else if (state.phase === 'spread') onSpread({ x: lp.x, y: lp.y });
+  else if (state.phase === 'hwStart') onHwStart({ x: lp.x, y: lp.y });
+  else if (state.phase === 'hwFemale') onHwFemale({ x: lp.x, y: lp.y });
+  else if (state.phase === 'hwFinal') onHwFinal({ x: lp.x, y: lp.y });
+  else if (state.phase === 'tower') {
+    const hit = e.target.closest('[data-tower]');
+    state.lastClick = { x: lp.x, y: lp.y };
+    if (hit) { onTower(hit.dataset.tower); return; }
+    let best = null, bd = 1e9;
+    towerPositions().forEach(t => { const d = Math.hypot(t.x - lp.x, t.y - lp.y); if (d < bd) { bd = d; best = t; } });
+    if (best && bd <= TOWER_R + 16) onTower(best.id);
+  }
+});
+$('hotbar').innerHTML = ['4', 'A', '1', 'D', '', 'B', '3', 'C', '2'].map(k => k ? `<button type="button" data-k="${k}" title="マーカー${k}のマクロ" style="color:${WM_COLOR[k]}"><span>${k}</span></button>` : '<div class="gap"></div>').join('');
+document.querySelectorAll('#hotbar button').forEach(b => b.addEventListener('click', () => pressMacro(b.dataset.k)));
+
+const roleSelect = $('roleSelect');
+roleSelect.innerHTML = ROLES.map(r => `<option value="${r}">${r}</option>`).join('');
+roleSelect.value = state.me;
+roleSelect.addEventListener('change', () => setMe(roleSelect.value));
+const bind = (id, key, conv = v => v, after) => {
+  const el = $(id);
+  if (el.type === 'checkbox') el.checked = state[key]; else el.value = String(state[key]);
+  el.addEventListener('change', () => { state[key] = conv(el.type === 'checkbox' ? el.checked : el.value); saveSettings(); if (after) after(); });
+};
+bind('modeSelect', 'mode', v => v, () => resetToIdle() || renderAll());
+bind('glitchSelect', 'glitchMode');
+bind('limitSelect', 'limit', v => +v);
+bind('layoutSelect', 'layout');
+bind('macroSelect', 'macro');
+bind('strategySelect', 'strategy', v => v, () => { resetToIdle(); renderAll(); });
+bind('towerSelect', 'towerMethod', v => v, () => { resetToIdle(); renderAll(); });
+bind('continuous', 'continuous');
+/* 設定の開閉（開いた／閉じたを覚える） */
+function setSettingsOpen(open) {
+  $('settingsCard').classList.toggle('closed', !open);
+  $('settingsToggle').textContent = open ? '閉じる' : '開く';
+  $('settingsToggle').setAttribute('aria-expanded', open);
+  try { localStorage.setItem(LS + '.settingsOpen', open ? '1' : '0'); } catch (e) {}
+  updateStickyTop && updateStickyTop();
+}
+$('settingsToggle').addEventListener('click', () => setSettingsOpen($('settingsCard').classList.contains('closed')));
+try { if (localStorage.getItem(LS + '.settingsOpen') === '0') setSettingsOpen(false); } catch (e) {}
+bind('centerDebuff', 'centerDebuff', v => v, () => renderCenterDebuff());
+$('startBtn').addEventListener('click', () => start('new'));
+$('retryBtn').addEventListener('click', () => start('same'));
+$('nextProblemBtn').addEventListener('click', () => start('new'));
+$('nextBtn').addEventListener('click', next);
+$('pauseBtn').addEventListener('click', () => setPaused(!state.paused));
+$('restartBtn').addEventListener('click', () => start('same'));
+$('prevBtn').addEventListener('click', () => start('prev'));
+$('newBtn').addEventListener('click', () => start('new'));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('select,input,textarea')) return;
+  const k = e.key.toUpperCase();
+  if (HOTBAR.includes(k)) { pressMacro(k); return; }
+  if (k === 'P') { setPaused(!state.paused); return; }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (state.phase === 'idle') start('new'); else next();
+  }
+});
+
+/* おさらい表 */
+(function renderRules() {
+  const cell = (t, c) => `<td class="${c}">${t}</td>`;
+  $('spreadGrid').innerHTML = `<tr><th colspan="3">散開（Mを北）</th></tr>
+    <tr>${cell('②無職<br>北西', 'o')}${cell('❶左<br>北', 'n')}${cell('①無職<br>北東', 'o')}</tr>
+    <tr>${cell('❷左<br>西', 'n')}${cell('Ω', 'c')}${cell('❷右<br>東', 'n')}</tr>
+    <tr>${cell('①マーカー<br>南西', 'o')}${cell('❶右<br>南', 'n')}${cell('②マーカー<br>南東', 'o')}</tr>`;
+  $('hwGrid').innerHTML = `<tr><th colspan="3">最終位置（Fを北・時計回り）</th></tr>
+    <tr>${cell('1<br>北西の外周', 'n')}${cell('3<br>北（F側）の外周', 'o')}${cell('2<br>北東の外周', 'n')}</tr>
+    <tr>${cell('6 上側／5 下側<br>西の外周', 'o')}${cell('ニア：西寄りの内側<br>ファー：Cマーカーの少し上', 'c')}${cell('', 'c')}</tr>
+    <tr>${cell('', 'c')}${cell('4<br>南（腕側）の外周', 'o')}${cell('', 'c')}</tr>`;
+  const rows = ['A', 'B', 'C', 'D', '1', '2', '3', '4'];
+  $('towerGrid').innerHTML = `<tr><th>マーカー</th>${rows.map(r => `<th style="color:${WM_COLOR[r]}">${r}</th>`).join('')}</tr>
+    <tr><th>ミドル</th>${rows.map(r => cell(TOWER_LABEL[TOWER_MAP.mid[r]], 'tower')).join('')}</tr>
+    <tr><th>ファー</th>${rows.map(r => cell(TOWER_LABEL[TOWER_MAP.far[r]], 'tether')).join('')}</tr>`;
+})();
+
+function updateStickyTop() {
+  const h = document.querySelector('header').getBoundingClientRect().height;
+  document.documentElement.style.setProperty('--stickyTop', Math.round(h + 10) + 'px');
+}
+window.addEventListener('resize', updateStickyTop);
+updateStickyTop();
+
+resetToIdle();
+renderAll();
+</script>
+  <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "69e65a6b5ec64e5bb4b6a6c1c07c4667"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
