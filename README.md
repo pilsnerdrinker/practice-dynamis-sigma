@@ -4,8 +4,8 @@ FF14「絶オメガ検証戦」P5 シグマ（デュナミス：シグマ）用�
 
 前半は整列・散開・押すだけマクロ（または押さない式）での塔、後半はハロワの立ち位置を、マップ上の自分の立ち位置をクリックして答えます。
 
-- 公開ページ: https://pilsnerdrinker.github.io/practice-sigma-version/
-- リポジトリ: https://github.com/pilsnerdrinker/practice-sigma-version
+- 公開ページ: https://pilsnerdrinker.github.io/practice-dynamis-sigma/
+- リポジトリ: https://github.com/pilsnerdrinker/practice-dynamis-sigma
 - 他の練習ページ: https://pilsnerdrinker.github.io/raidshelf/
 
 ---
