@@ -346,7 +346,7 @@
       <table class="ruleGrid" id="towerGrid"></table>
       <div class="footnote">
         ・ペア内の左右はアプリでは優先度（H1 MT ST D1 D2 D3 D4 H2）の高い方を左にしています。<br>
-        ・塔の配置はM側に塔4つ／反対側に塔4つの2パターン。アプリの塔の位置は目安です。
+        ・塔の配置は、塔4つの側がM側か反対側かの2パターン。ミドルの塔はマーカーの間、ファーの塔はマーカーの上に出る（Aが北なら D・4・1・B と C）。オメガMは北か南にだけ出る。アプリの塔の位置は目安です。
       </div>
     </details>
   </section>
@@ -388,7 +388,7 @@ const C = 300, R_ARENA = 272, R_WM = 178, R_MID = 150, R_FAR = 252, R_TOWER = 19
 // 塔（塔の多いほうを北としたときの角度。マイナス＝左）
 const TOWER_DEF = {
   mid: [{ id: 'D1', a: -67.5, n: 2 }, { id: 'A', a: -22.5, n: 1 }, { id: 'B', a: 22.5, n: 1 }, { id: 'C2', a: 67.5, n: 2 }, { id: '4', a: 157.5, n: 1 }, { id: '3', a: 202.5, n: 1 }],
-  far: [{ id: 'D', a: -67.5, n: 1 }, { id: 'A1', a: -22.5, n: 2 }, { id: 'B2', a: 22.5, n: 2 }, { id: 'C', a: 67.5, n: 1 }, { id: '34', a: 180, n: 2 }]
+  far: [{ id: 'D', a: -90, n: 1 }, { id: 'A1', a: -45, n: 2 }, { id: 'B2', a: 45, n: 2 }, { id: 'C', a: 90, n: 1 }, { id: '34', a: 180, n: 2 }]   // ファーはマーカーの上（Aが北なら D・4・1・B と C）
 };
 const TOWER_MAP = {
   mid: { A: 'A', B: 'B', D: 'D1', '1': 'D1', C: 'C2', '2': 'C2', '3': '3', '4': '4' },
@@ -486,7 +486,7 @@ function genProblem() {
   const macroDir = Math.random() < 0.5 ? 'many' : 'few';
   const useMacro = state.macro === 'random' ? macroDir : state.macro;
   const lay = state.layout;
-  const mDir = lay === 'random' ? pick([0, 45, 90, 135, 180, 225, 270, 315]) : 0;          // 整列：MをAに
+  const mDir = lay === 'random' ? pick([0, 180]) : 0;          // オメガMは北か南にだけ出る          // 整列：MをAに
   if (lay !== 'random') hw.fDir = 0;                                                        // 後半：FをAに
   // 塔：マクロの北をAに（＝M側に塔4つかどうかをマクロの向きで決める）
   const flip = lay === 'fixAll' ? useMacro === 'few' : Math.random() < 0.5;
